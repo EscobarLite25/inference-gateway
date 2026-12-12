@@ -1,0 +1,50 @@
+[
+  {
+    "session": 0,
+    "ttft_first_s": 11.465507475000095,
+    "ttft_again_s": 11.642550481999933,
+    "cached_again": 0
+  },
+  {
+    "session": 1,
+    "ttft_first_s": 11.320911185999876,
+    "ttft_again_s": 11.59989517300005,
+    "cached_again": 0
+  },
+  {
+    "session": 2,
+    "ttft_first_s": 11.391270203999966,
+    "ttft_again_s": 11.675825535000058,
+    "cached_again": 0
+  },
+  {
+    "session": 3,
+    "ttft_first_s": 11.54640444200004,
+    "ttft_again_s": 11.761450995999894,
+    "cached_again": 0
+  },
+  {
+    "session": 4,
+    "ttft_first_s": 11.745603886000026,
+    "ttft_again_s": 11.845669986000075,
+    "cached_again": 0
+  },
+  {
+    "session": 5,
+    "ttft_first_s": 12.015410207000059,
+    "ttft_again_s": 11.834048818000156,
+    "cached_again": 0
+  },
+  {
+    "session": 6,
+    "ttft_first_s": 12.050393087999964,
+    "ttft_again_s": 11.756006210999885,
+    "cached_again": 0
+  },
+  {
+    "session": 7,
+    "ttft_first_s": 11.774326946999963,
+    "ttft_again_s": 11.712280065999948,
+    "cached_again": 0
+  }
+]

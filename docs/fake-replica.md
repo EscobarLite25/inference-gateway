@@ -17,19 +17,33 @@ python -m fakevllm --port 8100 --set tokenizer=simple          # one replica, no
 | Tokens | Real Qwen2.5 tokenizer and chat template (`tokenizer=hf`), or a word tokenizer for tests |
 | Prefix cache | 64-token blocks with chained hashes; only full, computed blocks hit; LRU eviction; blocks in use are never evicted; the last prompt block is always recomputed |
 | Scheduling | First-come-first-served admission up to `max_num_seqs`; chunked prefill with a 512-token budget per step; decodes before prefills; preempts the newest request when the cache is full |
-| Speed | Step time = overhead + decode cost (grows with batch size) + prefill tokens / 2,000 tok/s |
-| Response data | `usage.prompt_tokens_details.cached_tokens`; per-request timings in `metrics` |
+| Speed | Fitted to a T4 (phase 1.5): decode step 15.2 ms + 0.8 ms per running sequence; a prefill chunk of c tokens at position p costs c / 14,151 + 1.667e-7·((p+c)² − p²) s, plus 9 ms per prefill step and 22.7 ms per request |
+| Response data | `usage.prompt_tokens_details.{cached_tokens, created_cache_tokens}`; the real `metrics` object (`time_to_first_token_ms`, `time_to_first_content_token_ms`, `generation_time_ms`, `queue_time_ms`, `mean_itl_ms`, `tokens_per_second`), also on the last stream chunk |
+| Metrics | Real names and labels (`engine="0"`, `model_name`); `cache_config_info` with `num_gpu_blocks` and `kv_cache_size_tokens` |
 
-## Not yet verified against real vLLM 0.35.0
+## Checked against real vLLM 0.35.0 on a T4 (phase 1.5)
 
-The phase 1.5 Kaggle notebook (`notebooks/kaggle_sanity.ipynb`) checks these. Fix the fake to match its output:
+See `docs/phase1.5-kaggle-findings.md`. Fake vs T4, same prompts:
 
-- Exact metric names, and whether counters also export `_created` series.
-- The response fields added by `--enable-per-request-metrics` (here a guessed `metrics` object).
-- `/tokenize` response fields.
-- Speed constants: decode base and per-sequence cost (guesses), prefill rate (from earlier rounds).
+| Cold prefill tokens | 512 | 1,024 | 2,048 | 4,096 | 8,192 | 12,288 |
+|---|---|---|---|---|---|---|
+| T4 TTFT (s) | 0.129 | 0.323 | 0.972 | 3.29 | 12.21 | 26.67 |
+| fake TTFT (s) | 0.131 | 0.327 | 0.986 | 3.36 | 12.27 | 26.82 |
 
-## Smoke test (2026-12-13, 4 replicas, real time, real Qwen tokenizer)
+| Decode batch (1K prompts) | 1 | 4 | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|---|
+| T4 inter-token (ms) | 18.1 | 22.5 | 29.9 | 44.7 | 75.5 | 128.6 |
+| fake inter-token (ms) | 18.4 | 24.6 | 32.4 | 47.1 | 75.9 | 125.4 |
+
+Warm (fully cached) TTFT is within 0.03 s. Tokens from the fake's HF tokenizer equal real `/tokenize` output.
+
+## Still not verified
+
+- Whether real `time_to_first_token_ms` is measured from arrival or from scheduling (phase 1.5 had
+  no queueing). The fake measures it from scheduling.
+- Behaviour under heavy load: preemption order and when eviction happens relative to admission.
+
+## Smoke test (2026-12-13, old provisional speeds: prefill 2,000 tok/s)
 
 One SWE-bench session (`astropy-12907`, MiniMax), turns sent either to the session's home replica
 or to a replica that never saw it:

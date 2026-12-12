@@ -51,7 +51,16 @@ async def test_chat_reports_cached_tokens_on_repeat(client: httpx.AsyncClient) -
     assert first["usage"]["prompt_tokens_details"]["cached_tokens"] == 0
     cached = second["usage"]["prompt_tokens_details"]["cached_tokens"]
     assert cached > 0.8 * second["usage"]["prompt_tokens"]
-    assert second["metrics"]["num_cached_tokens"] == cached
+    created = first["usage"]["prompt_tokens_details"]["created_cache_tokens"]
+    assert created == first["usage"]["prompt_tokens"] // 64 * 64
+    assert set(second["metrics"]) == {
+        "time_to_first_token_ms",
+        "time_to_first_content_token_ms",
+        "generation_time_ms",
+        "queue_time_ms",
+        "mean_itl_ms",
+        "tokens_per_second",
+    }
     assert first["choices"][0]["message"]["role"] == "assistant"
 
 

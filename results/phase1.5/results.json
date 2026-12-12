@@ -1,0 +1,273 @@
+{
+  "vllm_version_requested": "0.35.0",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "checks": {
+    "install_vllm": {
+      "ok": true,
+      "detail": "229s"
+    },
+    "flag --enable-prefix-caching": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --enable-chunked-prefill": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --max-num-batched-tokens": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --max-model-len": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --gpu-memory-utilization": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --kv-cache-memory-bytes": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --block-size": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --enable-prompt-tokens-details": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --enable-per-request-metrics": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --kv-cache-metrics": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --kv-cache-metrics-sample": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --max-num-seqs": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --dtype": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --enable-lora": {
+      "ok": true,
+      "detail": null
+    },
+    "flag --max-loras": {
+      "ok": true,
+      "detail": null
+    },
+    "server_a_starts": {
+      "ok": true,
+      "detail": "147s"
+    },
+    "server_b_tight_starts": {
+      "ok": true,
+      "detail": "0s"
+    },
+    "v1_models_has_max_model_len": {
+      "ok": true,
+      "detail": 16384
+    },
+    "metric vllm:kv_cache_usage_perc": {
+      "ok": true,
+      "detail": null
+    },
+    "metric vllm:num_requests_running": {
+      "ok": true,
+      "detail": null
+    },
+    "metric vllm:num_requests_waiting": {
+      "ok": true,
+      "detail": null
+    },
+    "metric vllm:num_preemptions": {
+      "ok": true,
+      "detail": null
+    },
+    "metric vllm:prefix_cache_queries": {
+      "ok": true,
+      "detail": null
+    },
+    "metric vllm:prefix_cache_hits": {
+      "ok": true,
+      "detail": null
+    },
+    "metric vllm:cache_config_info": {
+      "ok": true,
+      "detail": null
+    },
+    "metric vllm:request_prefill_kv_computed_tokens": {
+      "ok": true,
+      "detail": null
+    },
+    "metric vllm:request_prefill_time_seconds": {
+      "ok": true,
+      "detail": null
+    },
+    "metric vllm:kv_block_idle_before_evict_seconds": {
+      "ok": true,
+      "detail": null
+    },
+    "metric vllm:lora_requests_info": {
+      "ok": false,
+      "detail": null
+    },
+    "metric vllm:time_to_first_token_seconds": {
+      "ok": true,
+      "detail": null
+    },
+    "cache_config_info_line": {
+      "ok": true,
+      "detail": "vllm:cache_config_info{_block_size_resolved=\"True\",_extensible_kv_cache_resolved=\"True\",block_size=\"64\",cache_dtype=\"auto\",cache_hit_alignment_tokens=\"None\",effective_attention_block_size=\"64\",enable_extensible_kv_cache=\"True\",enable_mamba_shared_prefix_checkpoint=\"False\",enable_prefix_caching=\"True\",engine=\"0\",gpu_memory_utilization=\"0.85\",hash_block_size=\"None\",is_attention_free=\"False\",kv_cache"
+    },
+    "tokenize_chat_works": {
+      "ok": true,
+      "detail": {
+        "count": 22,
+        "max_model_len": 16384,
+        "token_strs": null
+      }
+    },
+    "hf_template_matches_vllm_tokenize": {
+      "ok": false,
+      "detail": {
+        "hf_len": 2,
+        "vllm_len": 22
+      }
+    },
+    "usage_has_prompt_tokens_details": {
+      "ok": true,
+      "detail": {
+        "prompt_tokens": 3038,
+        "total_tokens": 3054,
+        "completion_tokens": 16,
+        "prompt_tokens_details": {
+          "cached_tokens": 3008,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": null
+        },
+        "completion_tokens_details": null
+      }
+    },
+    "warm_request_reports_cached_tokens": {
+      "ok": true,
+      "detail": {
+        "cold": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 3008,
+          "multimodal_tokens": null
+        },
+        "warm": {
+          "cached_tokens": 3008,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": null
+        }
+      }
+    },
+    "per_request_metrics_fields": {
+      "ok": true,
+      "detail": {
+        "top_level_keys": [
+          "created",
+          "ec_transfer_params",
+          "id",
+          "kv_transfer_params",
+          "metrics",
+          "model",
+          "object",
+          "prompt_logprobs",
+          "prompt_text",
+          "prompt_token_ids",
+          "service_tier",
+          "system_fingerprint"
+        ],
+        "usage_keys": [
+          "completion_tokens",
+          "completion_tokens_details",
+          "prompt_tokens",
+          "prompt_tokens_details",
+          "total_tokens"
+        ]
+      }
+    },
+    "stream_has_usage_chunk": {
+      "ok": true,
+      "detail": [
+        "data: {\"id\":\"chatcmpl-9a0ca60dc2681efc\",\"object\":\"chat.completion.chunk\",\"created\":1797106419,\"model\":\"Qwen/Qwen2.5-1.5B-Instruct\",\"choices\":[],\"usage\":{\"prompt_tokens\":3038,\"total_tokens\":3054,\"completion_tokens\":16,\"prompt_tokens_details\":{\"cached_tokens\":3008,\"created_cache_tokens\":0}},\"system_fingerprint\":\"vllm-0.35.0-6bbc433e\",\"metrics\":{\"time_to_first_token_ms\":67.33948400005829,\"time_to_first_content_token_ms\":67.33948400005829,\"generation_time_ms\":282.44490399993083,\"queue_time_ms\":0.01783999994131591,\"mean_itl_ms\":18.829660266662057,\"tokens_per_second\":45.74246464081896}}",
+        "data: [DONE]"
+      ]
+    },
+    "completions_accepts_token_ids": {
+      "ok": true,
+      "detail": {
+        "prompt_tokens": 64,
+        "total_tokens": 68,
+        "completion_tokens": 4,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": null,
+          "multimodal_tokens": null
+        },
+        "completion_tokens_details": null
+      }
+    },
+    "speed_measurements": {
+      "ok": true,
+      "detail": "12 rows in t4_speeds.csv"
+    },
+    "tight_cache_shows_evictions": {
+      "ok": true,
+      "detail": null
+    },
+    "sglang_router_install": {
+      "ok": true,
+      "detail": "sglang-router"
+    },
+    "sglang_router_routes": {
+      "ok": true,
+      "detail": {
+        "cmd": "python -m sglang_router.launch_router --worker-urls http://localhost:8000 --policy cache_aware --port 30000",
+        "status": 200,
+        "body": "{\"id\":\"chatcmpl-95f1c7b50fc4ab00\",\"object\":\"chat.completion\",\"created\":1797106742,\"model\":\"Qwen/Qwen2.5-1.5B-Instruct\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Hello! How can I help you today\",\"refusal\":null,\"audio\":null,\"function_call\":null,\"reasoning\":null},\"logprobs\":null,\"f"
+      }
+    },
+    "vllm_router_install": {
+      "ok": true,
+      "detail": "vllm-router"
+    },
+    "vllm_router_routes": {
+      "ok": false,
+      "detail": {
+        "cmd": "python -m vllm_router.launch_router --worker-urls http://localhost:8000 --policy consistent_hash --port 30001",
+        "error": "ConnectionError(MaxRetryError('HTTPConnectionPool(host=\\'localhost\\', port=30001): Max retries exceeded with url: /v1/chat/completions (Caused by NewConnectionError(\"HTTPConnection(host=\\'localhost\\', port=30001): Failed to establish a new connection: [Errno 111] Connection refused\"))'))"
+      }
+    }
+  },
+  "flags": {
+    "--enable-prefix-caching": true,
+    "--enable-chunked-prefill": true,
+    "--max-num-batched-tokens": true,
+    "--max-model-len": true,
+    "--gpu-memory-utilization": true,
+    "--kv-cache-memory-bytes": true,
+    "--block-size": true,
+    "--enable-prompt-tokens-details": true,
+    "--enable-per-request-metrics": true,
+    "--kv-cache-metrics": true,
+    "--kv-cache-metrics-sample": true,
+    "--max-num-seqs": true,
+    "--dtype": true,
+    "--enable-lora": true,
+    "--max-loras": true
+  }
+}

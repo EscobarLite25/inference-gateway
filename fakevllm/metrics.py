@@ -1,7 +1,8 @@
-"""The /metrics page, with vLLM 0.35.0's metric names (per the design doc, taken from its source).
+"""The /metrics page: the subset of vLLM 0.35.0's metrics the project uses.
 
-UNVERIFIED until the phase 1.5 Kaggle output (metrics_idle.txt) is compared with this file.
-Counters are declared without `_total`; prometheus_client adds it, as vLLM's exporter does.
+Names, label sets (`engine`, `model_name`) and the `_total` / `_created` series match the real
+page captured on a T4 in phase 1.5. Counters are declared without `_total`; prometheus_client
+adds it, as vLLM's exporter does.
 """
 
 from __future__ import annotations
@@ -19,8 +20,9 @@ _IDLE_BUCKETS = (0.1, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600, 1800)
 class ReplicaMetrics:
     def __init__(self, cfg: FakeReplicaConfig) -> None:
         self.registry = CollectorRegistry()
-        r, labels = self.registry, ["model_name"]
+        r, labels = self.registry, ["engine", "model_name"]
         self._model = cfg.model
+        self._lbl = ("0", cfg.model)
 
         self.running = Gauge("vllm:num_requests_running", "Requests running", labels, registry=r)
         self.waiting = Gauge("vllm:num_requests_waiting", "Requests waiting", labels, registry=r)
@@ -74,30 +76,33 @@ class ReplicaMetrics:
         info = Gauge(
             "vllm:cache_config_info",
             "Cache configuration",
-            ["block_size", "num_gpu_blocks", "enable_prefix_caching", "cache_dtype"],
+            ["block_size", "num_gpu_blocks", "enable_prefix_caching", "cache_dtype",
+             "kv_cache_size_tokens", "engine"],
             registry=r,
-        )
-        info.labels(str(cfg.block_size), str(cfg.num_blocks), "True", "auto").set(1)
+        )  # fmt: skip
+        info.labels(
+            str(cfg.block_size), str(cfg.num_blocks), "True", "auto",
+            str(cfg.num_blocks * cfg.block_size), "0",
+        ).set(1)  # fmt: skip
 
         self._last = {"queries": 0, "hits": 0, "prompt": 0, "gen": 0, "preempt": 0}
 
     def on_finish(self, req: Request) -> None:
-        m = self._model
         assert req.scheduled_at is not None and req.first_token_at is not None
-        self.ttft.labels(m).observe(req.first_token_at - req.arrival)
-        self.queue_time.labels(m).observe(req.scheduled_at - req.arrival)
-        self.prefill_time.labels(m).observe(req.first_token_at - req.scheduled_at)
-        self.prefill_kv_computed.labels(m).observe(req.prompt_len - req.cached_tokens)
+        self.ttft.labels(*self._lbl).observe(req.first_token_at - req.arrival)
+        self.queue_time.labels(*self._lbl).observe(req.scheduled_at - req.arrival)
+        self.prefill_time.labels(*self._lbl).observe(req.first_token_at - req.scheduled_at)
+        self.prefill_kv_computed.labels(*self._lbl).observe(req.prompt_len - req.cached_tokens)
 
     def on_evict(self, idle_seconds: float) -> None:
-        self.idle_before_evict.labels(self._model).observe(idle_seconds)
+        self.idle_before_evict.labels(*self._lbl).observe(idle_seconds)
 
     def refresh(self, engine: Engine) -> None:
         """Copy live engine state into the gauges and counters before a scrape."""
-        m, s = self._model, engine.stats
-        self.running.labels(m).set(engine.num_running)
-        self.waiting.labels(m).set(engine.num_waiting)
-        self.kv_usage.labels(m).set(engine.cache.usage)
+        s = engine.stats
+        self.running.labels(*self._lbl).set(engine.num_running)
+        self.waiting.labels(*self._lbl).set(engine.num_waiting)
+        self.kv_usage.labels(*self._lbl).set(engine.cache.usage)
         for key, counter, value in (
             ("queries", self.prefix_queries, s.prefix_queries),
             ("hits", self.prefix_hits, s.prefix_hits),
@@ -105,5 +110,5 @@ class ReplicaMetrics:
             ("gen", self.generation_tokens, s.generation_tokens),
             ("preempt", self.preemptions, s.preemptions),
         ):
-            counter.labels(m).inc(value - self._last[key])
+            counter.labels(*self._lbl).inc(value - self._last[key])
             self._last[key] = value

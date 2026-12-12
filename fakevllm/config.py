@@ -1,8 +1,16 @@
 """Settings for one fake vLLM replica.
 
-Defaults imitate vLLM 0.35.0 serving Qwen2.5-1.5B-Instruct on one T4. The speed numbers are
-PROVISIONAL until the phase 1.5 Kaggle notebook (notebooks/kaggle_sanity.ipynb) measures them:
-prefill about 2,000 tokens/s comes from the earlier Kaggle rounds; the decode numbers are guesses.
+Defaults imitate vLLM 0.35.0 serving Qwen2.5-1.5B-Instruct on one T4 (fp16, chunked prefill 512),
+fitted to the phase 1.5 Kaggle measurements (docs/phase1.5-kaggle-findings.md):
+
+  prefill chunk of c tokens starting at position p:  c / 14,151 + 1.667e-7 * ((p+c)^2 - p^2)  s
+  decode step with B running sequences:              15.2 ms + 0.8 ms * B
+  every step that prefills adds                       9 ms;  every request adds 22.7 ms
+
+Prefill is quadratic on a T4: reading 12K tokens cold takes 26.7 s (461 tok/s), not 6 s.
+The decode numbers are lower than the raw inter-token times (17 ms + 1.75 ms * B) because those
+also contain the prefill work that ran in the same steps; with prefill modelled separately, these
+values reproduce the measured inter-token times within 10% for batches of 1 to 64.
 """
 
 from __future__ import annotations
@@ -21,17 +29,19 @@ class FakeReplicaConfig(BaseModel):
 
     # KV cache
     block_size: int = 64  # vLLM 0.35.0 on T4 reported 64
-    kv_capacity_tokens: int = 339_968  # T4, gpu-memory-utilization 0.85 (5,312 blocks of 64)
+    kv_capacity_tokens: int = 313_344  # T4, gpu-memory-utilization 0.85: 4,896 blocks of 64
 
     # scheduler (vLLM defaults / Round 3 settings)
     max_num_seqs: int = 128
     max_num_batched_tokens: int = 512  # chunked-prefill budget per step
 
-    # speed model: step time = overhead + decode cost + prefill tokens / prefill rate
-    prefill_tok_per_s: float = 2000.0
-    decode_base_s: float = 0.022  # one decode step with a single running sequence
-    decode_per_seq_s: float = 0.0006  # extra time per additional running sequence
-    step_overhead_s: float = 0.002
+    # speed model (measured on a T4, see the module docstring)
+    prefill_linear_tok_per_s: float = 14_151.0
+    prefill_quadratic_s: float = 1.667e-7  # seconds per (token position)^2 of attention
+    prefill_step_overhead_s: float = 0.009
+    decode_base_s: float = 0.0152
+    decode_per_seq_s: float = 0.0008
+    request_overhead_s: float = 0.0227  # API server: parsing, tokenizing, detokenizing
 
     # run everything this many times faster than real time (tests only; results use 1.0)
     time_scale: float = 1.0

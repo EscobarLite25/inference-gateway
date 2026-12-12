@@ -7,7 +7,9 @@ Each step:
   2. Every decoding request makes one token (taking one token of the step budget, and a new
      block every block_size tokens; if the cache is full the newest request is preempted).
   3. The rest of the budget (max_num_batched_tokens) goes to prefill chunks, oldest first.
-  4. The step takes  overhead + decode cost(batch) + prefill tokens / prefill rate  seconds.
+  4. The step takes  decode cost(batch) + prefill cost  seconds, where a prefill chunk of c tokens
+     starting at position p costs  c / linear rate + q * ((p+c)^2 - p^2)  (attention grows with
+     position, so long prompts are read much more slowly; measured on a T4).
 A request's first token comes out at the end of the step that finishes its prefill.
 
 No model runs: output tokens are filler. Only timing, cache and queue behaviour are imitated.
@@ -198,9 +200,17 @@ class Engine:
         return victim
 
     def _decode_step_cost(self, n_decodes: int) -> float:
-        if n_decodes == 0:
+        return self.cfg.decode_base_s + self.cfg.decode_per_seq_s * n_decodes
+
+    def _prefill_cost(self, chunks: list[tuple[Request, int]]) -> float:
+        if not chunks:
             return 0.0
-        return self.cfg.decode_base_s + self.cfg.decode_per_seq_s * (n_decodes - 1)
+        cost = self.cfg.prefill_step_overhead_s
+        for req, n in chunks:
+            start = req.cached_tokens + req.computed
+            cost += n / self.cfg.prefill_linear_tok_per_s
+            cost += self.cfg.prefill_quadratic_s * ((start + n) ** 2 - start**2)
+        return cost
 
     async def _loop(self) -> None:
         bs = self.cfg.block_size
@@ -239,13 +249,7 @@ class Engine:
                     take = min(budget, req.to_compute - req.computed)
                     chunks.append((req, take))
                     budget -= take
-            prefill_tokens = sum(n for _, n in chunks)
-
-            await self._sleep(
-                self.cfg.step_overhead_s
-                + self._decode_step_cost(len(decodes))
-                + prefill_tokens / self.cfg.prefill_tok_per_s
-            )
+            await self._sleep(self._decode_step_cost(len(decodes)) + self._prefill_cost(chunks))
             now = self.now()
 
             for req in decodes:

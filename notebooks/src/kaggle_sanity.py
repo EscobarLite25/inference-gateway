@@ -166,7 +166,9 @@ record("tokenize_chat_works", "tokens" in tok_chat, {k: v for k, v in tok_chat.i
 try:
     from transformers import AutoTokenizer
     hf = AutoTokenizer.from_pretrained(MODEL)
-    hf_ids = hf.apply_chat_template(msgs, add_generation_prompt=True, tokenize=True)
+    # tokenize=False then encode: with tokenize=True, transformers 5 returns a BatchEncoding
+    text = hf.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
+    hf_ids = hf(text, add_special_tokens=False)["input_ids"]
     record("hf_template_matches_vllm_tokenize", list(hf_ids) == tok_chat.get("tokens"),
            {"hf_len": len(hf_ids), "vllm_len": len(tok_chat.get("tokens", []))})
 except Exception as e:
@@ -313,8 +315,9 @@ def try_router(name, pip_names, launch_cmds, port):
         return
     record(f"{name}_install", True, installed)
     for cmd in launch_cmds:
+        # own process group, so stopping it also stops the router (not just the shell)
         proc = subprocess.Popen(cmd, shell=True, stdout=open(f"{OUT}/{name}.log", "w"),
-                                stderr=subprocess.STDOUT)
+                                stderr=subprocess.STDOUT, start_new_session=True)
         time.sleep(20)
         try:
             r = requests.post(f"http://localhost:{port}/v1/chat/completions",
@@ -325,7 +328,8 @@ def try_router(name, pip_names, launch_cmds, port):
         except Exception as e:
             okr = False
             record(f"{name}_routes", False, {"cmd": cmd, "error": repr(e)})
-        proc.terminate()
+        os.killpg(proc.pid, 15)
+        proc.wait(timeout=30)
         if okr:
             return
 
@@ -345,7 +349,9 @@ try:
     try_router(
         "vllm_router",
         ["vllm-router"],
-        [f"vllm-router --worker-urls {A} --policy consistent_hash --port 30001",
+        # vllm-router is a fork of SGLang's router: both default to Prometheus port 29000
+        [f"vllm-router --worker-urls {A} --policy consistent_hash --port 30001 --prometheus-port 29001",
+         f"vllm-router --worker-urls {A} --policy consistent_hash --port 30001",
          f"python -m vllm_router.launch_router --worker-urls {A} --policy consistent_hash --port 30001"],
         30001,
     )

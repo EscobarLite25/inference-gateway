@@ -1,0 +1,52 @@
+{
+  "id": "chatcmpl-8ac2921fb1b67fa9",
+  "object": "chat.completion",
+  "created": 1797106418,
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Innovation.\nQulala\nThank you for your question!",
+        "refusal": null,
+        "audio": null,
+        "function_call": null,
+        "reasoning": null
+      },
+      "logprobs": null,
+      "finish_reason": "length",
+      "stop_reason": null,
+      "token_ids": null,
+      "routed_experts": null,
+      "weight_versions": null
+    }
+  ],
+  "service_tier": null,
+  "system_fingerprint": "vllm-0.35.0-6bbc433e",
+  "usage": {
+    "prompt_tokens": 3038,
+    "total_tokens": 3054,
+    "completion_tokens": 16,
+    "prompt_tokens_details": {
+      "cached_tokens": 3008,
+      "created_cache_tokens": 0,
+      "multimodal_tokens": null
+    },
+    "completion_tokens_details": null
+  },
+  "prompt_logprobs": null,
+  "prompt_token_ids": null,
+  "prompt_text": null,
+  "kv_transfer_params": null,
+  "ec_transfer_params": null,
+  "metrics": {
+    "time_to_first_token_ms": 67.03053300009287,
+    "time_to_first_content_token_ms": null,
+    "generation_time_ms": 281.50073699998757,
+    "queue_time_ms": 0.021696999965570285,
+    "mean_itl_ms": 18.766715799999172,
+    "tokens_per_second": 45.90692823629945,
+    "speculative_decoding": null
+  }
+}

@@ -3,13 +3,15 @@
   GET  /health, /v1/models, /metrics
   POST /tokenize, /v1/completions, /v1/chat/completions   (streaming and not)
 
-Response shapes follow vLLM's OpenAI server. Two parts are UNVERIFIED until the phase 1.5
-Kaggle output is in: the per-request timing fields (`metrics` below, from
---enable-per-request-metrics) and exact /tokenize fields.
+Response shapes follow vLLM 0.35.0's OpenAI server as captured on a T4 in phase 1.5
+(docs/phase1.5-kaggle-findings.md): `usage.prompt_tokens_details.{cached_tokens,
+created_cache_tokens}` and, with --enable-per-request-metrics, a top-level `metrics` object
+(also on the final usage chunk of a stream).
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 import uuid
@@ -35,25 +37,38 @@ def _error(status: int, message: str) -> JSONResponse:
     )
 
 
-def _usage(req: EngineRequest) -> dict[str, Any]:
+def _usage(req: EngineRequest, block_size: int) -> dict[str, Any]:
+    full_blocks = req.prompt_len // block_size * block_size
     return {
         "prompt_tokens": req.prompt_len,
-        "completion_tokens": req.generated,
         "total_tokens": req.prompt_len + req.generated,
-        "prompt_tokens_details": {"cached_tokens": req.cached_tokens},
+        "completion_tokens": req.generated,
+        "prompt_tokens_details": {
+            "cached_tokens": req.cached_tokens,
+            "created_cache_tokens": max(0, full_blocks - req.cached_tokens),
+        },
     }
 
 
 def _timings(req: EngineRequest) -> dict[str, Any]:
-    """Per-request timings, in the spirit of vLLM's --enable-per-request-metrics (UNVERIFIED)."""
+    """vLLM's --enable-per-request-metrics object. Field names verified on vLLM 0.35.0.
+
+    Whether real vLLM measures time_to_first_token_ms from arrival or from scheduling is NOT
+    yet verified (the phase 1.5 run had no queueing). The design doc assumes scheduling; the
+    fake follows it until a run with queueing settles it.
+    """
     sched = req.scheduled_at if req.scheduled_at is not None else req.arrival
     first = req.first_token_at if req.first_token_at is not None else sched
+    end = req.finished_at if req.finished_at is not None else first
+    gen_ms = (end - first) * 1000
+    itl = gen_ms / (req.generated - 1) if req.generated > 1 else 0.0
     return {
-        "queue_time_ms": round((sched - req.arrival) * 1000, 3),
-        # measured from scheduling, so queueing is excluded (the design doc relies on this)
-        "time_to_first_token_ms": round((first - sched) * 1000, 3),
-        "num_cached_tokens": req.cached_tokens,
-        "num_preemptions": req.preemptions,
+        "time_to_first_token_ms": (first - sched) * 1000,
+        "time_to_first_content_token_ms": (first - sched) * 1000,
+        "generation_time_ms": gen_ms,
+        "queue_time_ms": (sched - req.arrival) * 1000,
+        "mean_itl_ms": itl,
+        "tokens_per_second": req.generated / (end - sched) if end > sched else 0.0,
     }
 
 
@@ -125,7 +140,8 @@ def create_app(cfg: FakeReplicaConfig, tokenizer: Tokenizer | None = None) -> Fa
     async def tokenize(request: Request) -> Response:
         body = await request.json()
         ids = prompt_ids(body, chat="messages" in body)
-        return JSONResponse({"count": len(ids), "max_model_len": cfg.max_model_len, "tokens": ids})
+        body_out = {"count": len(ids), "max_model_len": cfg.max_model_len, "tokens": ids}
+        return JSONResponse({**body_out, "token_strs": None})
 
     # --- generation -----------------------------------------------------------------
     async def generate(request: Request, chat: bool) -> Response:
@@ -144,6 +160,7 @@ def create_app(cfg: FakeReplicaConfig, tokenizer: Tokenizer | None = None) -> Fa
                 f"you requested {len(ids) + max_tokens} tokens ({len(ids)} in the messages, "
                 f"{max_tokens} in the completion).",
             )
+        await asyncio.sleep(cfg.request_overhead_s * cfg.time_scale)
         req = engine().submit(ids, max_tokens)
         rid = ("chatcmpl-" if chat else "cmpl-") + uuid.uuid4().hex
         created = int(time.time())
@@ -169,7 +186,7 @@ def create_app(cfg: FakeReplicaConfig, tokenizer: Tokenizer | None = None) -> Fa
                     "created": created,
                     "model": model,
                     "choices": [choice],
-                    "usage": _usage(req),
+                    "usage": _usage(req, cfg.block_size),
                     "metrics": _timings(req),
                 }
             )
@@ -197,7 +214,7 @@ def create_app(cfg: FakeReplicaConfig, tokenizer: Tokenizer | None = None) -> Fa
                     c["text"] = text_piece
                 yield chunk([c])
             if include_usage:
-                yield chunk([], usage=_usage(req), metrics=_timings(req))
+                yield chunk([], usage=_usage(req, cfg.block_size), metrics=_timings(req))
             yield "data: [DONE]\n\n"
 
         return StreamingResponse(sse(), media_type="text/event-stream")
