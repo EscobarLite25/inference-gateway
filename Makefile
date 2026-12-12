@@ -1,4 +1,4 @@
-.PHONY: install lint fmt typecheck test check fetch-traces inspect-traces fake-replicas
+.PHONY: install lint fmt typecheck test check fetch-traces inspect-traces fake-replicas build-traces
 
 install:
 	uv sync
@@ -28,3 +28,6 @@ N ?= 4
 PORT ?= 8100
 fake-replicas:
 	uv run python -m fakevllm --replicas $(N) --port $(PORT) $(ARGS)
+
+build-traces:
+	uv run python -m replay.traces

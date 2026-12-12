@@ -61,6 +61,7 @@ class Turn:
 class Session:
     model: str
     turns: list[Turn] = field(default_factory=list)
+    roles: list[str] = field(default_factory=list)  # roles of the longest input's messages
     hashes: list[str] = field(default_factory=list)  # message hashes of the longest input
 
 
@@ -88,6 +89,7 @@ def scan(paths: list[Path]) -> tuple[dict[str, Session], dict[str, str]]:
                 if len(hashes) >= len(prev):
                     prefix_ok = hashes[: len(prev)] == prev
                     sess.hashes = hashes
+                    sess.roles = [str(m.get("role")) for m in msgs]
                 else:  # rows out of order: check the other way round
                     prefix_ok = prev[: len(hashes)] == hashes
                 sess.turns.append(

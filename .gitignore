@@ -23,3 +23,6 @@ results/scratch/
 
 # secrets
 .env
+
+# fake-replica runs are for development only
+results/dev/
