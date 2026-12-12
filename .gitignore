@@ -1,0 +1,25 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# large or generated data (raw traces are re-downloadable; see scripts/fetch_traces.sh)
+data/raw/
+data/cache/
+
+# experiment results ARE committed (results/); scratch output is not
+results/scratch/
+
+# os / editors
+.DS_Store
+.vscode/
+.idea/
+
+# secrets
+.env
