@@ -60,3 +60,13 @@ the opposite of what the project studies.
 **Proposal:** use `s = 0.25` by default. Truncate sessions at the last turn that fits instead of
 dropping them, and report the number of truncated turns. Cache capacities stay defined in
 average sessions per replica ("tight" about 4, "loose" about 16), so they rescale automatically.
+
+## Decided (2026-12-13)
+
+- Default scale factor `s = 0.25`.
+- Sessions that outgrow `--max-model-len` are truncated at their last turn that fits, not dropped;
+  the number of truncated turns is reported with every run.
+- Tool gaps (`pre_gap`) are capped at 30 s; the cap is reported with every run.
+- Sessions that break the prefix property are dropped and counted.
+- Filler is content-addressed (hash of the original message), so prefixes shared between
+  sessions stay shared.
