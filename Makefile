@@ -1,5 +1,5 @@
 .PHONY: install lint fmt typecheck test check fetch-traces inspect-traces fake-replicas build-traces \
-        gateway experiment e0 requirements
+        gateway experiment e0 requirements kaggle-bundle notebooks
 
 install:
 	uv sync
@@ -55,3 +55,11 @@ requirements:
 	echo "# Generated from uv.lock by 'make requirements'; edit pyproject.toml instead" > requirements-dev.txt
 	echo "-r requirements.txt" >> requirements-dev.txt
 	uv export --no-hashes --only-dev --no-emit-project --format requirements-txt --quiet | grep -v '^ *#' >> requirements-dev.txt
+
+# phase 7: package the committed code for Kaggle, and rebuild the notebook from its source
+kaggle-bundle:
+	scripts/make_kaggle_bundle.sh
+
+notebooks:
+	python3 scripts/py2ipynb.py notebooks/src/kaggle_sanity.py notebooks/kaggle_sanity.ipynb
+	python3 scripts/py2ipynb.py notebooks/src/kaggle_phase7.py notebooks/kaggle_phase7.ipynb
