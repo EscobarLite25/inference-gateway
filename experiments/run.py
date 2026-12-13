@@ -230,15 +230,13 @@ def combine(summaries: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("config", type=Path)
-    args = ap.parse_args()
-    cfg = ExperimentCfg.model_validate(yaml.safe_load(args.config.read_text()))
+def run_config(cfg: ExperimentCfg, out_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Run every repeat of `cfg`; write results to `out_dir` (default results/[dev/]name/time).
+    Returns the per-repeat summaries."""
     fake = cfg.replicas.fake is not None
-
-    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
-    out_dir = Path("results") / ("dev" if fake else "") / cfg.name / stamp
+    if out_dir is None:
+        stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
+        out_dir = Path("results") / ("dev" if fake else "") / cfg.name / stamp
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "config.yaml").write_text(yaml.safe_dump(cfg.model_dump(mode="json")))
 
@@ -292,6 +290,18 @@ def main() -> None:
     (out_dir / "summary_all.json").write_text(json.dumps(combined, indent=2))
     for k, v in combined.items():
         print(f"  {k:28s} mean {v['mean']:9.3f}   spread {v['spread_pct']:5.1f}%")
+    return summaries
+
+
+def load_config(path: Path) -> ExperimentCfg:
+    return ExperimentCfg.model_validate(yaml.safe_load(path.read_text()))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("config", type=Path)
+    args = ap.parse_args()
+    run_config(load_config(args.config))
 
 
 if __name__ == "__main__":

@@ -25,9 +25,13 @@ POLICIES: dict[str, type[Policy]] = {
 }
 
 
-def make_policy(name: str, affinity_margin_s: float = 1.0) -> Policy:
+def make_policy(
+    name: str, affinity_margin_s: float = 1.0, affinity_interference_weight: float = 0.0
+) -> Policy:
     if name == "affinity_cost":
-        return AffinityCost(margin_s=affinity_margin_s)
+        return AffinityCost(
+            margin_s=affinity_margin_s, interference_weight=affinity_interference_weight
+        )
     try:
         return POLICIES[name]()
     except KeyError:

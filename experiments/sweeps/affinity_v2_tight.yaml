@@ -1,0 +1,16 @@
+# Option A: does affinity_cost improve when it (1) guesses which sessions a replica has
+# already evicted and (2) pays for the slowdown its prompt reading causes the requests
+# answering there? Tight KV cache (40,064 tokens, as measured on the T4), where v1 lost its tail.
+# Development numbers only: fake replicas are never reported as results.
+name: affinity_v2_tight
+base: experiments/configs/e4_affinity_cost_fake_tight.yaml   # affinity_cost v1, flags off
+rates: [0.05, 0.1, 0.15]    # sessions per second (simulated)
+repeats: 3                  # seeds 0, 1, 2
+variants:
+  session_hash:             # the "always stay home" baseline
+    gateway: {policy: session_hash}
+  affinity_v1: {}           # phase 4: home always remembers, no interference cost
+  affinity_v2_evict:        # fix 1 only
+    gateway: {settings: {affinity_eviction_aware: true}}
+  affinity_v2:              # fix 1 + fix 2
+    gateway: {settings: {affinity_eviction_aware: true, affinity_interference_weight: 1.0}}

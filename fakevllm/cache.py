@@ -139,7 +139,9 @@ class PrefixCache:
 
     def release(self, alloc: Allocation) -> None:
         now = self._clock()
-        for h in alloc.hashes:
+        # tail first, as vLLM does: the end of a prompt becomes evictable before its start,
+        # so under pressure a session loses its newest blocks and keeps its reusable prefix
+        for h in reversed(alloc.hashes):
             blk = self._blocks.get(h)
             if blk is None:
                 continue

@@ -121,7 +121,11 @@ def _has_token(event: bytes) -> bool:
 def create_app(cfg: GatewayConfig, transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
     """`transport` lets tests route the upstream calls to in-process fake replicas."""
     pool = ReplicaPool(cfg, transport)
-    policy = make_policy(cfg.policy, affinity_margin_s=cfg.affinity_margin_s)
+    policy = make_policy(
+        cfg.policy,
+        affinity_margin_s=cfg.affinity_margin_s,
+        affinity_interference_weight=cfg.affinity_interference_weight,
+    )
     store = InMemorySessionStore(cfg.session_idle_timeout_s * cfg.clock_scale)
     gm = GatewayMetrics(policy.name)
 
@@ -193,6 +197,13 @@ def create_app(cfg: GatewayConfig, transport: httpx.AsyncBaseTransport | None = 
             gm.reread_tokens.inc(usage.prompt_tokens - cached)
         if usage.ttft_ms is not None:
             rep.prefill.observe(usage.prompt_tokens, cached, usage.ttft_ms / 1000)
+        if rep.lru is not None and rec is not None:  # its blocks are now the newest there
+            rep.lru.touch(
+                rec.session_id,
+                usage.prompt_tokens,
+                usage.prompt_tokens + (usage.completion_tokens or 0),
+            )
+            rep.lru.prune(rep.metrics.kv_capacity_tokens)
         if rec is not None:
             rec.last_prompt_tokens = usage.prompt_tokens
             rec.last_prompt_chars = chars
@@ -264,6 +275,13 @@ def create_app(cfg: GatewayConfig, transport: httpx.AsyncBaseTransport | None = 
             est_prefill_s = rep.prefill.predict(expected_cached_tokens(req, rep), est_tokens)
             rep.in_flight += 1
             rep.pending_prefill_s += est_prefill_s
+            if rep.lru is not None and rec is not None:  # in use from now: not evictable
+                prev = rep.lru.get(rec.session_id)
+                rep.lru.touch(
+                    rec.session_id,
+                    prev.reusable if prev else 0,
+                    max(est_tokens, prev.held if prev else 0),
+                )
             sent = time.perf_counter()
             try:
                 upstream = await client.send(

@@ -1,0 +1,14 @@
+# Quick check of the sweep tool itself: 2 variants, 1 rate, 1 short repeat, separate ports.
+name: sweep_smoke
+base: experiments/configs/e4_affinity_cost_fake_tight.yaml
+rates: [0.1]
+repeats: 1
+variants:
+  affinity_v1:
+    trace: {n_sessions: 8}
+    replicas: {fake: {base_port: 8200}}
+    gateway: {port: 9500}
+  affinity_v2:
+    trace: {n_sessions: 8}
+    replicas: {fake: {base_port: 8200}}
+    gateway: {port: 9500, settings: {affinity_eviction_aware: true, affinity_interference_weight: 1.0}}

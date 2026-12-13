@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 import httpx
 
 from gateway.config import GatewayConfig
+from gateway.footprint import FootprintLRU
 from gateway.prefill import PrefillCoeffs, PrefillModel
 from gateway.vllm_compat import ReplicaMetrics, parse_metrics
 
@@ -45,6 +46,8 @@ class Replica:
     metrics: ReplicaMetrics = field(default_factory=ReplicaMetrics)
     metrics_at: float | None = None  # time.monotonic() of the last good poll
     failed_polls: int = 0
+    # which sessions this replica probably still holds; None = assume home always remembers
+    lru: FootprintLRU | None = None
     # running totals from responses passing through the gateway
     requests: int = 0
     prompt_tokens: int = 0
@@ -57,6 +60,11 @@ class Replica:
     @property
     def block_size(self) -> int:
         return self.metrics.block_size or 64
+
+    @property
+    def answering(self) -> int:
+        """Requests past their first token, i.e. decoding: these slow down while it reads."""
+        return max(0, self.in_flight - self.prefilling)
 
     def snapshot(self) -> dict[str, object]:
         m = self.metrics
@@ -74,6 +82,8 @@ class Replica:
                 round(time.monotonic() - self.metrics_at, 3) if self.metrics_at else None
             ),
             "pending_prefill_s": round(self.pending_prefill_s, 3),
+            "answering": self.answering,
+            "sessions_tracked": len(self.lru) if self.lru is not None else None,
             "prefilling": self.prefilling,
             "queued_prefill_s": round(self.queued_prefill_s, 3),
             "prefill_model": {
@@ -94,7 +104,12 @@ class ReplicaPool:
         self._transport = transport
         seed = PrefillCoeffs(cfg.prefill_seed_c0, cfg.prefill_seed_a, cfg.prefill_seed_b)
         self.replicas = [
-            Replica(i, u.rstrip("/"), prefill=PrefillModel(PrefillCoeffs(**vars(seed))))
+            Replica(
+                i,
+                u.rstrip("/"),
+                prefill=PrefillModel(PrefillCoeffs(**vars(seed))),
+                lru=FootprintLRU() if cfg.affinity_eviction_aware else None,
+            )
             for i, u in enumerate(cfg.replicas)
         ]
         self._task: asyncio.Task[None] | None = None

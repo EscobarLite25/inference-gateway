@@ -34,6 +34,12 @@ class GatewayConfig(BaseModel):
 
     # affinity_cost: move a session only when that is predicted to save more than this
     affinity_margin_s: float = 1.0
+    # ...guess which sessions each replica has already evicted (gateway/footprint.py) instead
+    # of assuming home always remembers. False = the phase 4 behaviour
+    affinity_eviction_aware: bool = True
+    # ...and charge each choice for the slowdown its prompt reading causes the requests already
+    # answering on that replica: + weight x reading time x answering requests. 0 = phase 4
+    affinity_interference_weight: float = 1.0
 
     # continue-first admission (gateway/admission.py)
     continue_first: bool = False

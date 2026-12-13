@@ -82,7 +82,8 @@ async def test_cache_pressure_evicts_old_sessions() -> None:
             await run(e, e.submit(p, 1))
         again_first = e.submit(prompts[0], 1)
         await run(e, again_first)
-        assert again_first.cached_tokens == 0  # evicted by the later prompts
+        # partly evicted by the later prompts: its tail went first, its start is still there
+        assert 0 < again_first.cached_tokens < 1024
         assert e.cache.evictions > 0
     finally:
         await e.stop()

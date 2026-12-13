@@ -63,3 +63,15 @@ def test_reusing_an_evictable_block_pins_it() -> None:
     assert again is not None
     assert c.match(h) == 2
     assert c.used_blocks == 3
+
+
+def test_eviction_takes_the_tail_of_a_prompt_first() -> None:
+    cache = PrefixCache(num_blocks=12, block_size=BS, clock=clock)
+    a = block_hashes(list(range(40)), BS)  # 10 blocks
+    alloc = cache.acquire(a, extra_anon=0)
+    assert alloc is not None
+    cache.mark_computed(alloc, len(a))
+    cache.release(alloc)
+    b = block_hashes(list(range(1000, 1016)), BS)  # 4 new blocks: 2 of a's must go
+    assert cache.acquire(b, extra_anon=0) is not None
+    assert cache.match(a) == 8  # a keeps its first 8 blocks, loses its last 2
