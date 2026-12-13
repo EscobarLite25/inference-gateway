@@ -71,6 +71,7 @@ docs/               design notes, per-phase findings, how-tos
 
 | Read | For |
 |---|---|
+| [docs/results.md](docs/results.md) | Every experiment so far (fake replicas) and what it suggests |
 | [docs/architecture.md](docs/architecture.md) | How a request flows through the gateway, component by component |
 | [docs/gateway-design-notes.md](docs/gateway-design-notes.md) | Where the implementation differs from the design doc, and why |
 | [docs/dev-workflow.md](docs/dev-workflow.md) | Day-to-day: running experiments, adding a policy, pitfalls |
