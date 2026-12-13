@@ -1,5 +1,5 @@
 .PHONY: install lint fmt typecheck test check fetch-traces inspect-traces fake-replicas build-traces \
-        gateway experiment e0
+        gateway experiment e0 requirements
 
 install:
 	uv sync
@@ -47,3 +47,11 @@ experiment:
 
 e0:
 	uv run python -m experiments.e0_overhead
+
+# regenerate requirements*.txt from uv.lock (after changing pyproject.toml and running `uv lock`)
+requirements:
+	echo "# Generated from uv.lock by 'make requirements'; edit pyproject.toml instead" > requirements.txt
+	uv export --no-hashes --no-dev --no-emit-project --format requirements-txt --quiet | grep -v '^ *#' >> requirements.txt
+	echo "# Generated from uv.lock by 'make requirements'; edit pyproject.toml instead" > requirements-dev.txt
+	echo "-r requirements.txt" >> requirements-dev.txt
+	uv export --no-hashes --only-dev --no-emit-project --format requirements-txt --quiet | grep -v '^ *#' >> requirements-dev.txt

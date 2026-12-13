@@ -1,5 +1,4 @@
-# Generated from uv.lock: uv export --no-hashes --no-dev --format requirements-txt
-# For pip users: python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# Generated from uv.lock by 'make requirements'; edit pyproject.toml instead
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0

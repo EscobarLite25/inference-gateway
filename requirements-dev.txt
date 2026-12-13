@@ -1,4 +1,4 @@
-# Generated from uv.lock: uv export --no-hashes --only-dev --format requirements-txt
+# Generated from uv.lock by 'make requirements'; edit pyproject.toml instead
 -r requirements.txt
 anyio==4.16.0
 ast-serialize==0.13.1
