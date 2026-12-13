@@ -15,6 +15,7 @@ import asyncio
 import json
 import time
 import uuid
+from collections import OrderedDict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -120,15 +121,30 @@ def create_app(cfg: FakeReplicaConfig, tokenizer: Tokenizer | None = None) -> Fa
         return PlainTextResponse(generate_latest(metrics.registry).decode())
 
     # --- tokenization -------------------------------------------------------------
+    rendered: OrderedDict[str, list[int]] = OrderedDict()  # the gateway's /tokenize calls
+    # render the same prompt as the request itself: tokenize it once (CPU time here would
+    # otherwise stall the simulated engine)
+
     def prompt_ids(body: dict[str, Any], chat: bool) -> list[int]:
         if chat:
+            key = json.dumps(
+                [body.get("messages"), body.get("tools"), body.get("chat_template_kwargs"),
+                 body.get("add_generation_prompt", True)], sort_keys=True,
+            )  # fmt: skip
+            if key in rendered:
+                rendered.move_to_end(key)
+                return list(rendered[key])
             text = tok.render_chat(
                 body.get("messages") or [],
                 tools=body.get("tools"),
                 add_generation_prompt=body.get("add_generation_prompt", True),
                 chat_template_kwargs=body.get("chat_template_kwargs"),
             )
-            return tok.encode(text)
+            ids = tok.encode(text)
+            rendered[key] = ids
+            if len(rendered) > 64:
+                rendered.popitem(last=False)
+            return list(ids)
         prompt = body.get("prompt", "")
         if isinstance(prompt, list) and all(isinstance(x, int) for x in prompt):
             return list(prompt)
@@ -201,11 +217,11 @@ def create_app(cfg: FakeReplicaConfig, tokenizer: Tokenizer | None = None) -> Fa
             return f"data: {json.dumps(payload)}\n\n"
 
         async def sse() -> AsyncIterator[str]:
-            if chat:
-                yield chunk([{"index": 0, "delta": {"role": "assistant", "content": ""}}])
             n = 0
             async for _ in engine().stream(req):
                 n += 1
+                if chat and n == 1:  # like vLLM: the role chunk comes with the first token
+                    yield chunk([{"index": 0, "delta": {"role": "assistant", "content": ""}}])
                 last = n >= req.max_tokens
                 c: dict[str, Any] = {"index": 0, "finish_reason": "length" if last else None}
                 if chat:

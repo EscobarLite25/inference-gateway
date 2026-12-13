@@ -27,6 +27,7 @@ import pandas as pd
 import yaml
 from pydantic import BaseModel, Field
 
+from gateway.cachebreak import summarize as cachebreak_summary
 from replay.metrics import counter_delta, scrape, summarize
 from replay.replayer import ReplayConfig, Replayer
 from replay.traces import ReplaySession, load_traces, prepare
@@ -53,20 +54,31 @@ class ReplicasCfg(BaseModel):
     urls: list[str] = Field(default_factory=list)  # real replicas (when fake is None)
 
 
+class GatewayRunCfg(BaseModel):
+    policy: str = "round_robin"
+    port: int = 9400
+    settings: dict[str, Any] = Field(default_factory=dict)
+
+
 class ExperimentCfg(BaseModel):
     name: str
     model: str = "Qwen/Qwen2.5-1.5B-Instruct"
     trace: TraceCfg = Field(default_factory=TraceCfg)
     rate: float  # sessions per second
     replicas: ReplicasCfg
-    target: str = "client"  # "client": the replayer spreads requests; else the gateway URL
+    # "client": the replayer spreads requests itself (no gateway)
+    # "gateway": start our gateway (settings in `gateway`) in front of the replicas
+    # any URL: a router that is already running (e.g. SGLang's, for E7)
+    target: str = "client"
     client_policy: str = "round_robin"
+    gateway: GatewayRunCfg = Field(default_factory=GatewayRunCfg)
     time_scale: float = 1.0
     repeats: int = 2
     seed: int = 0
     vary_seed_per_repeat: bool = True
     n_gpus: int | None = None  # for jobs/hour/GPU; defaults to the replica count
     jct_target_s: float | None = None
+    timestamp_frac: float = 0.0  # E6: share of sessions with a changing timestamp on top
 
 
 # --- fake replicas -------------------------------------------------------------------
@@ -82,19 +94,40 @@ def start_fake(
             cmd += ["--set", f"{k}={v}"]
         procs.append(subprocess.Popen(cmd, stdout=subprocess.DEVNULL, env=os.environ.copy()))
         urls.append(f"http://127.0.0.1:{port}")
-    deadline = time.time() + 120
     for url in urls:
-        while True:
-            try:
-                if httpx.get(f"{url}/health", timeout=1).status_code == 200:
-                    break
-            except httpx.HTTPError:
-                pass
-            if time.time() > deadline:
-                stop(procs)
-                raise RuntimeError(f"fake replica {url} did not start")
-            time.sleep(0.5)
+        wait_healthy(url, procs, "fake replica")
     return procs, urls
+
+
+def wait_healthy(url: str, procs: list[subprocess.Popen[bytes]], what: str) -> None:
+    deadline = time.time() + 120
+    while True:
+        try:
+            if httpx.get(f"{url}/health", timeout=1).status_code == 200:
+                return
+        except httpx.HTTPError:
+            pass
+        exited = [p for p in procs if p.poll() is not None]
+        if exited or time.time() > deadline:
+            stop(procs)
+            why = f"exited with code {exited[0].returncode}" if exited else "timed out"
+            raise RuntimeError(f"{what} {url} did not start ({why}; is the port free?)")
+        time.sleep(0.5)
+
+
+def start_gateway(
+    cfg: GatewayRunCfg, replica_urls: list[str], clock_scale: float = 1.0
+) -> tuple[subprocess.Popen[bytes], str]:
+    cmd = [sys.executable, "-m", "gateway", "--port", str(cfg.port), "--policy", cfg.policy]
+    for url in replica_urls:
+        cmd += ["--replica", url]
+    # fake replicas run faster than real time: scale the gateway's timers the same way
+    for k, v in {"clock_scale": clock_scale, **cfg.settings}.items():
+        cmd += ["--set", f"{k}={v}"]
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, env=os.environ.copy())
+    url = f"http://127.0.0.1:{cfg.port}"
+    wait_healthy(url, [proc], "gateway")
+    return proc, url
 
 
 def stop(procs: list[subprocess.Popen[bytes]]) -> None:
@@ -125,9 +158,13 @@ def select_sessions(cfg: ExperimentCfg) -> tuple[list[ReplaySession], dict[str, 
 
 
 async def run_once(
-    cfg: ExperimentCfg, sessions: list[ReplaySession], replica_urls: list[str], seed: int
+    cfg: ExperimentCfg,
+    sessions: list[ReplaySession],
+    replica_urls: list[str],
+    seed: int,
+    target_url: str | None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
-    targets = replica_urls if cfg.target == "client" else [cfg.target]
+    targets = replica_urls if target_url is None else [target_url]
     before = await scrape(replica_urls)
     rp = Replayer(
         ReplayConfig(
@@ -137,6 +174,7 @@ async def run_once(
             seed=seed,
             time_scale=cfg.time_scale,
             client_policy=cfg.client_policy,
+            timestamp_frac=cfg.timestamp_frac,
         )
     )
     await rp.run(sessions)
@@ -153,10 +191,24 @@ async def run_once(
     return turns, sess, summary
 
 
+def break_report(path: Path, turns: pd.DataFrame) -> dict[str, Any]:
+    """The detector's log, checked against what the replayer injected (E6)."""
+    report = cachebreak_summary(path)
+    rows = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
+    found = {(r["session_id"], r["turn"]) for r in rows if r["cause"]}
+    hit = turns[turns["injected_break"]]
+    injected = set(zip(hit["session_id"].astype(str), hit["turn"].astype(int), strict=True))
+    report["injected_turns"] = len(injected)
+    report["injected_found"] = len(injected & found)
+    report["found_not_injected"] = len(found - injected)
+    report["inline_headers"] = int(turns["cache_break_header"].notna().sum())
+    return report
+
+
 KEY_METRICS = [
     ("jct_s", "p50"), ("jct_s", "p95"), ("jct_s", "mean"),
     ("ttft_later_s", "p50"), ("ttft_later_s", "p95"),
-    ("vllm_hit_rate", None), ("jobs_per_hour_per_gpu", None),
+    ("vllm_hit_rate", None), ("turn_move_rate", None), ("jobs_per_hour_per_gpu", None),
 ]  # fmt: skip
 
 
@@ -204,23 +256,36 @@ def main() -> None:
             procs, urls = start_fake(cfg.replicas.fake, cfg.time_scale, cfg.model)
         else:
             urls = cfg.replicas.urls
-        try:
-            t0 = time.time()
-            turns, sess, summary = asyncio.run(run_once(cfg, sessions, urls, seed))
-        finally:
-            stop(procs)
         rep_dir = out_dir / f"rep{rep}"
         rep_dir.mkdir()
+        breaks_log = rep_dir / "cache_breaks.jsonl"
+        try:
+            target_url: str | None = None
+            if cfg.target == "gateway":
+                scale = cfg.time_scale if cfg.replicas.fake is not None else 1.0
+                gw_cfg = cfg.gateway.model_copy(deep=True)
+                gw_cfg.settings.setdefault("cachebreak_log", str(breaks_log.resolve()))
+                gw_proc, target_url = start_gateway(gw_cfg, urls, scale)
+                procs.insert(0, gw_proc)  # stopped first
+            elif cfg.target != "client":
+                target_url = cfg.target
+            t0 = time.time()
+            turns, sess, summary = asyncio.run(run_once(cfg, sessions, urls, seed, target_url))
+        finally:
+            stop(procs)
         turns.to_csv(rep_dir / "turns.csv", index=False)
         sess.to_csv(rep_dir / "sessions.csv", index=False)
         summary["fake_replicas"] = fake
         summary["wall_clock_s_real"] = time.time() - t0
+        if breaks_log.exists():
+            summary["cache_breaks"] = break_report(breaks_log, turns)
         (rep_dir / "summary.json").write_text(json.dumps(summary, indent=2))
         summaries.append(summary)
         j = summary["jct_s"]
         print(f"  rep{rep} seed={seed}: JCT p50 {j['p50']:.1f}s p95 {j['p95']:.1f}s  "
               f"TTFT later p50 {summary['ttft_later_s']['p50']:.2f}s  "
-              f"hit {summary.get('vllm_hit_rate') or 0:.1%}  errors {summary['turn_errors']}  "
+              f"hit {summary.get('vllm_hit_rate') or 0:.1%}  "
+              f"moves {summary.get('turn_move_rate') or 0:.1%}  errors {summary['turn_errors']}  "
               f"({summary['wall_clock_s_real']:.0f}s real)")  # fmt: skip
 
     combined = combine(summaries)

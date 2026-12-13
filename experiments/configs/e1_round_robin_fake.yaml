@@ -1,10 +1,10 @@
-# E1 on fake replicas: phase 2 check of the harness itself (development numbers only).
-# Round-robin across 4 replicas, done by the replayer (the gateway arrives in phase 3).
+# e1 on fake replicas through the gateway, policy round_robin.
+# Development numbers only: fake replicas are never reported as results.
 name: e1_round_robin_fake
 rate: 0.1              # sessions per second (simulated)
-time_scale: 0.25       # run 4x faster than real time; times are reported in simulated seconds
+time_scale: 0.25       # 4x faster than real time; times reported in simulated seconds
 repeats: 2
-seed: 0
+seed: 0               # repeat i uses seed i, the same in every config, so runs pair up
 trace:
   scale: 0.25
   max_model_len: 16384
@@ -15,5 +15,7 @@ replicas:
   fake:
     n: 4
     base_port: 8100
-target: client
-client_policy: round_robin
+target: gateway
+gateway:
+  policy: round_robin
+  port: 9400

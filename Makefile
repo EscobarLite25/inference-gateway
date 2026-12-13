@@ -1,4 +1,5 @@
-.PHONY: install lint fmt typecheck test check fetch-traces inspect-traces fake-replicas build-traces
+.PHONY: install lint fmt typecheck test check fetch-traces inspect-traces fake-replicas build-traces \
+        gateway experiment e0
 
 install:
 	uv sync
@@ -31,3 +32,18 @@ fake-replicas:
 
 build-traces:
 	uv run python -m replay.traces
+
+# gateway in front of the 4 replicas started by `make fake-replicas`
+POLICY ?= round_robin
+GW_PORT ?= 9400
+REPLICAS ?= --replica http://127.0.0.1:8100 --replica http://127.0.0.1:8101 \
+            --replica http://127.0.0.1:8102 --replica http://127.0.0.1:8103
+gateway:
+	uv run python -m gateway --port $(GW_PORT) --policy $(POLICY) $(REPLICAS)
+
+# make experiment CFG=experiments/configs/e3_session_hash_fake.yaml
+experiment:
+	uv run python -m experiments.run $(CFG)
+
+e0:
+	uv run python -m experiments.e0_overhead

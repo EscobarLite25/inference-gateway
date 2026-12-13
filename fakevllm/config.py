@@ -23,7 +23,8 @@ class FakeReplicaConfig(BaseModel):
     tokenizer: str = Field(
         default="hf",
         description="'hf' loads the model's Hugging Face tokenizer and chat template; "
-        "'simple' uses a built-in word tokenizer (tests, no download).",
+        "'simple' uses a built-in word tokenizer (tests, no download); 'simple-qwen3' adds "
+        "Qwen3's habit of dropping earlier reasoning from the prompt.",
     )
     max_model_len: int = 16384
 

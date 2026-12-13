@@ -9,6 +9,9 @@
 * `targets` is a list of base URLs. With one target (the gateway) every request goes there;
   with several, the replayer itself picks one per request (`client_policy`), which stands in
   for a plain load balancer before the gateway exists.
+* `timestamp_frac` > 0 (E6) puts a "Current time: ..." line at the top of the system
+  prompt of that share of sessions, new on every turn: a deliberate cache break on every
+  turn after the first, recorded as `injected_break` so the detector can be checked.
 * `time_scale` < 1 runs everything faster (fake replicas must use the same value); all
   reported times are converted back to simulated seconds.
 """
@@ -16,6 +19,8 @@
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
+import hashlib
 import itertools
 import json
 import random
@@ -45,6 +50,9 @@ class TurnRecord:
     pre_gap_s: float
     status: int
     error: str | None = None
+    replica: str | None = None  # from the gateway's X-Gateway-Replica header, else the target
+    injected_break: bool = False  # E6: this turn's system prompt was changed on purpose
+    cache_break_header: str | None = None  # what the gateway's inline detector reported
 
 
 @dataclass
@@ -67,6 +75,7 @@ class ReplayConfig:
     seed: int = 0
     time_scale: float = 1.0
     client_policy: str = "round_robin"  # with several targets: round_robin | random
+    timestamp_frac: float = 0.0  # E6: share of sessions with a changing timestamp on top
     request_timeout_s: float = 600.0
 
 
@@ -78,6 +87,25 @@ class Replayer:
         self.turns: list[TurnRecord] = []
         self.sessions: list[SessionRecord] = []
         self._t0 = 0.0
+        self._wall0 = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
+
+    def stamped(self, session_id: str) -> bool:
+        """Deterministic choice of the sessions that get a timestamp (E6)."""
+        if self.cfg.timestamp_frac <= 0:
+            return False
+        h = hashlib.blake2b(f"{self.cfg.seed}:{session_id}".encode(), digest_size=8).digest()
+        return int.from_bytes(h, "big") / 2**64 < self.cfg.timestamp_frac
+
+    def _messages(self, s: ReplaySession, i: int) -> list[dict[str, str]]:
+        msgs = [dict(m) for m in s.turn_messages(i)]
+        if self.stamped(s.session_id):
+            now = self._wall0 + dt.timedelta(seconds=self._now())
+            line = f"Current time: {now.isoformat(timespec='milliseconds')}\n"
+            if msgs and msgs[0].get("role") == "system":
+                msgs[0]["content"] = line + (msgs[0].get("content") or "")
+            else:
+                msgs.insert(0, {"role": "system", "content": line})
+        return msgs
 
     def _now(self) -> float:
         """Simulated seconds since the run started."""
@@ -105,7 +133,7 @@ class Replayer:
             headers["X-Session-End"] = "true"
         body = {
             "model": self.cfg.model,
-            "messages": s.turn_messages(i),
+            "messages": self._messages(s, i),
             "max_tokens": turn.output_tokens,
             "ignore_eos": True,
             "temperature": 0.0,
@@ -116,11 +144,14 @@ class Replayer:
             s.session_id, s.source, i, target, self._now(), None, None,
             turn.est_prompt_tokens, None, None, turn.output_tokens, 0, turn.pre_gap, 0,
         )  # fmt: skip
+        rec.injected_break = i > 0 and self.stamped(s.session_id)
         try:
             async with client.stream(
                 "POST", f"{target}/v1/chat/completions", json=body, headers=headers
             ) as resp:
                 rec.status = resp.status_code
+                rec.replica = resp.headers.get("x-gateway-replica", target)
+                rec.cache_break_header = resp.headers.get("x-cache-break")
                 if resp.status_code != 200:
                     rec.error = (await resp.aread()).decode(errors="replace")[:300]
                     return rec

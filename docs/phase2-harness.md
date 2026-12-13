@@ -2,7 +2,7 @@
 
 ```bash
 make build-traces                                   # once: traces/lmcache_sessions.jsonl (committed)
-uv run python -m experiments.run experiments/configs/e1_round_robin_fake.yaml
+uv run python -m experiments.run experiments/configs/e0_client_round_robin_fake.yaml  (was e1_round_robin_fake.yaml in phase 2)
 ```
 
 | Piece | File | Does |

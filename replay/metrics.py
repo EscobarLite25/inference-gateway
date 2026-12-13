@@ -83,6 +83,17 @@ def summarize(
         "wall_s": wall,
         "jobs_per_hour_per_gpu": (len(ok) / wall * 3600 / n_gpus) if wall > 0 else None,
     }
+    # where turns went: a "move" is a turn served by a different replica than the turn before
+    if "replica" in good_turns and good_turns["replica"].notna().any():
+        ordered = good_turns.sort_values(["session_id", "turn"])
+        cur = ordered["replica"].to_numpy()
+        prev = ordered.groupby("session_id")["replica"].shift().to_numpy()
+        has_prev = ~pd.isna(prev)
+        n_moved = int((cur[has_prev] != prev[has_prev]).sum())
+        n_later = int(has_prev.sum())
+        out["turn_move_rate"] = n_moved / n_later if n_later else None
+        share = good_turns["replica"].value_counts(normalize=True)
+        out["replica_share"] = {str(k): round(float(v), 4) for k, v in share.items()}
     prompt = good_turns["prompt_tokens"].sum()
     cached = good_turns["cached_tokens"].sum()
     out["client_hit_rate"] = float(cached / prompt) if prompt else None

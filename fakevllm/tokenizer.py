@@ -39,10 +39,21 @@ def _content_text(msg: Message) -> str:
     return str(text)
 
 
+_THINK = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
+
+
 class SimpleTokenizer:
-    """One token per word or whitespace run; ids from crc32, so stable across processes."""
+    """One token per word or whitespace run; ids from crc32, so stable across processes.
+
+    `drop_old_reasoning` imitates Qwen3's chat template, which removes <think>...</think>
+    from assistant messages that come before the last user message. The rendered prompt
+    then no longer extends the previous one, a cache break the client did not cause.
+    """
 
     _pieces = re.compile(r"\S+|\s+")
+
+    def __init__(self, drop_old_reasoning: bool = False) -> None:
+        self.drop_old_reasoning = drop_old_reasoning
 
     def encode(self, text: str) -> list[int]:
         return [100 + zlib.crc32(p.encode()) % 50_000 for p in self._pieces.findall(text)]
@@ -57,8 +68,12 @@ class SimpleTokenizer:
         out = []
         if tools:
             out.append(f"<|im_start|>tools {tools}<|im_end|>\n")
-        for m in messages:
-            out.append(f"<|im_start|>{m.get('role', 'user')}\n{_content_text(m)}<|im_end|>\n")
+        last_user = max((i for i, m in enumerate(messages) if m.get("role") == "user"), default=-1)
+        for i, m in enumerate(messages):
+            text = _content_text(m)
+            if self.drop_old_reasoning and m.get("role") == "assistant" and i < last_user:
+                text = _THINK.sub("", text)
+            out.append(f"<|im_start|>{m.get('role', 'user')}\n{text}<|im_end|>\n")
         if add_generation_prompt:
             out.append("<|im_start|>assistant\n")
         return "".join(out)
@@ -100,6 +115,8 @@ class HFTokenizer:
 def load_tokenizer(kind: str, model: str) -> Tokenizer:
     if kind == "simple":
         return SimpleTokenizer()
+    if kind == "simple-qwen3":  # tests: a template that drops earlier reasoning
+        return SimpleTokenizer(drop_old_reasoning=True)
     if kind == "hf":
         return HFTokenizer(model)
     raise ValueError(f"unknown tokenizer {kind!r}")
