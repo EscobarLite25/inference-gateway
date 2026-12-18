@@ -1,0 +1,39 @@
+# Template: one experiment on YOUR OWN vLLM servers (real GPUs). Copy it, edit the marked
+# lines, then:   uv run python -m experiments.run experiments/configs/my_run.yaml
+# Results go to results/<name>/<time>/ (not results/dev/, which is for fake replicas).
+# Step-by-step guide: docs/running-on-your-gpus.md
+name: real_affinity_v2            # EDIT: a name for this run (folder name under results/)
+model: Qwen/Qwen2.5-1.5B-Instruct # EDIT if you serve another model: must be the name vLLM serves
+
+# Load. 0.025 sessions/s per GPU is the load of the Kaggle run (0.05/s on 2 T4s), where the
+# tight cache made routing matter. A faster GPU or a bigger cache needs more load before
+# the policies differ: try a sweep (experiments/sweeps/real_template.yaml) over several rates.
+rate: 0.05                        # EDIT: sessions per second, for all GPUs together
+n_gpus: 2                         # EDIT: GPUs behind the URLs below (for jobs/hour/GPU)
+
+time_scale: 1.0                   # real servers run in real time: keep 1.0
+repeats: 2                        # repeat i replays with seed i, so runs pair up across configs
+seed: 0
+
+trace:                            # which agent sessions to replay; keep as is to compare with
+  scale: 0.25                     # the Kaggle results (docs/phase7-kaggle-findings.md)
+  max_model_len: 16384            # must not exceed the servers' --max-model-len
+  gap_cap_s: 30
+  n_sessions: 40
+  sample_seed: 0
+
+replicas:
+  urls:                           # EDIT: one URL per vLLM server (one server per GPU)
+    - http://127.0.0.1:8000
+    - http://127.0.0.1:8001
+  # empty each server's prefix cache before every repeat, so each starts cold. Needs the
+  # servers started with VLLM_SERVER_DEV_MODE=1 (scripts/vllm_servers.sh does that)
+  reset_caches: true
+
+target: gateway                   # start our gateway in front of the servers
+gateway:
+  policy: affinity_cost           # or session_hash, least_loaded, round_robin
+  port: 9400
+  settings:
+    affinity_eviction_aware: true     # v2 (false = v1, phase 4)
+    affinity_interference_weight: 1.0 # v2 (0 = v1)

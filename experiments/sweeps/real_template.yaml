@@ -1,0 +1,17 @@
+# Template: the four policies side by side on YOUR OWN vLLM servers, as on Kaggle (phase 7).
+# Edit experiments/configs/real_template.yaml first (URLs, n_gpus, model), then:
+#   uv run python -m experiments.sweep experiments/sweeps/real_template.yaml
+# Time: each run lasts as long as its slowest session, 25-80 min on 2 T4s;
+# 4 variants x rates x repeats of them. Use --only affinity_v2 session_hash to run fewer.
+name: real_compare
+base: experiments/configs/real_template.yaml
+rates: [0.05]        # EDIT: sessions/s for all GPUs together; about 0.025 per GPU to start
+repeats: 2
+variants:
+  affinity_v2: {}
+  affinity_v1:
+    gateway: {settings: {affinity_eviction_aware: false, affinity_interference_weight: 0}}
+  session_hash:
+    gateway: {policy: session_hash}
+  least_loaded:
+    gateway: {policy: least_loaded}

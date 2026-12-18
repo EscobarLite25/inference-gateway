@@ -52,6 +52,9 @@ class FakeCfg(BaseModel):
 class ReplicasCfg(BaseModel):
     fake: FakeCfg | None = None
     urls: list[str] = Field(default_factory=list)  # real replicas (when fake is None)
+    # real replicas keep their cache between repeats; empty it so each repeat starts cold.
+    # Needs the servers started with VLLM_SERVER_DEV_MODE=1 (scripts/vllm_servers.sh does).
+    reset_caches: bool = True
 
 
 class GatewayRunCfg(BaseModel):
@@ -97,6 +100,21 @@ def start_fake(
     for url in urls:
         wait_healthy(url, procs, "fake replica")
     return procs, urls
+
+
+def reset_prefix_caches(urls: list[str]) -> None:
+    """Empty each real replica's prefix cache, so a repeat does not reuse the last one's."""
+    for url in urls:
+        try:
+            r = httpx.post(f"{url}/reset_prefix_cache", timeout=30)
+        except httpx.HTTPError as e:
+            raise SystemExit(f"could not reach {url} to empty its cache: {e}") from e
+        if r.status_code != 200:
+            raise SystemExit(
+                f"{url}/reset_prefix_cache answered {r.status_code}: start vLLM with "
+                "VLLM_SERVER_DEV_MODE=1 (scripts/vllm_servers.sh does), or set "
+                "replicas.reset_caches: false and accept warm caches after the first repeat"
+            )
 
 
 def wait_healthy(url: str, procs: list[subprocess.Popen[bytes]], what: str) -> None:
@@ -254,6 +272,8 @@ def run_config(cfg: ExperimentCfg, out_dir: Path | None = None) -> list[dict[str
             procs, urls = start_fake(cfg.replicas.fake, cfg.time_scale, cfg.model)
         else:
             urls = cfg.replicas.urls
+            if cfg.replicas.reset_caches:
+                reset_prefix_caches(urls)
         rep_dir = out_dir / f"rep{rep}"
         rep_dir.mkdir()
         breaks_log = rep_dir / "cache_breaks.jsonl"

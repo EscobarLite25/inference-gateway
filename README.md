@@ -73,6 +73,7 @@ docs/               design notes, per-phase findings, how-tos
 |---|---|
 | [docs/results.md](docs/results.md) | Every experiment so far (fake replicas) and what it suggests |
 | [docs/phase7-kaggle-findings.md](docs/phase7-kaggle-findings.md) | Real-GPU measurements and experiments (2 × T4) |
+| [docs/running-on-your-gpus.md](docs/running-on-your-gpus.md) | Run everything on vLLM servers you host yourself (`make vllm-up`, `make measure`) |
 | `make dashboard` → `results/dashboard.html` | One page with every result on disk, real and fake |
 | [docs/monitoring.md](docs/monitoring.md) | Live Prometheus + Grafana view of a running gateway (`make monitor`) |
 | [docs/architecture.md](docs/architecture.md) | How a request flows through the gateway, component by component |

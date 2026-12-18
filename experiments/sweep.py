@@ -13,8 +13,9 @@ The sweep file names a base config, the variants (overrides merged into it) and 
       affinity_v2:  {gateway: {settings: {affinity_eviction_aware: true}}}
 
 Cells run rate by rate, every variant at one rate before the next rate, so a sweep cut short
-still has comparable columns. Each cell is an ordinary run (results/dev/<name>/<time>/<cell>),
-and `sweep_summary.csv` plus a table at the end put them side by side.
+still has comparable columns. Each cell is an ordinary run (results/dev/<name>/<time>/<cell>
+for fake replicas, results/<name>/... for real ones), and `sweep_summary.csv` plus a table at
+the end put them side by side.
 """
 
 from __future__ import annotations
@@ -83,7 +84,8 @@ def main() -> None:
         variants = {k: v for k, v in variants.items() if k in args.only}
 
     stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
-    out = Path("results/dev") / spec["name"] / stamp
+    fake = (base.get("replicas") or {}).get("fake") is not None  # real GPUs: results/, not dev/
+    out = Path("results/dev" if fake else "results") / spec["name"] / stamp
     out.mkdir(parents=True, exist_ok=True)
     (out / "sweep.yaml").write_text(args.sweep.read_text())
     rows: list[dict[str, Any]] = []

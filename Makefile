@@ -1,5 +1,6 @@
 .PHONY: install lint fmt typecheck test check fetch-traces inspect-traces fake-replicas build-traces \
-        gateway experiment e0 requirements kaggle-bundle notebooks dashboard monitor monitor-down
+        gateway experiment e0 requirements kaggle-bundle notebooks dashboard monitor monitor-down \
+        vllm-up vllm-status vllm-down measure
 
 install:
 	uv sync
@@ -75,3 +76,18 @@ monitor:
 
 monitor-down:
 	docker compose -f deploy/monitoring/docker-compose.yml down
+
+# your own GPUs (docs/running-on-your-gpus.md): one vLLM server per GPU, then check one
+vllm-up:
+	bash scripts/vllm_servers.sh start
+
+vllm-status:
+	bash scripts/vllm_servers.sh status
+
+vllm-down:
+	bash scripts/vllm_servers.sh stop
+
+# make measure URL=http://localhost:8000 [ONLY="flags decode"]
+URL ?= http://localhost:8000
+measure:
+	uv run python -m experiments.measure $(URL) $(if $(ONLY),--only $(ONLY))
