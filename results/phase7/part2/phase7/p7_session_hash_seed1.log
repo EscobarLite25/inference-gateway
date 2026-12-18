@@ -1,0 +1,10 @@
+p7_session_hash: 40 sessions, 1386 turns, rate 0.05/s, 1 repeats -> results/p7_session_hash/20261213T154016Z
+  rep0 seed=1: JCT p50 338.7s p95 2923.3s  TTFT later p50 1.07s  hit 69.7%  moves 0.0%  errors 0  (3465s real)
+  jct_s.p50                    mean   338.693   spread   0.0%
+  jct_s.p95                    mean  2923.284   spread   0.0%
+  jct_s.mean                   mean  1108.033   spread   0.0%
+  ttft_later_s.p50             mean     1.068   spread   0.0%
+  ttft_later_s.p95             mean    72.568   spread   0.0%
+  vllm_hit_rate                mean     0.697   spread   0.0%
+  turn_move_rate               mean     0.000   spread   0.0%
+  jobs_per_hour_per_gpu        mean    20.779   spread   0.0%

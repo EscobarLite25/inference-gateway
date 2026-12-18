@@ -1,0 +1,30 @@
+[
+  {
+    "others": 3,
+    "tokens_sent_after": 24576,
+    "cached_first": 0,
+    "cached_again": 8128,
+    "ttft_again_s": 0.23470786400002908
+  },
+  {
+    "others": 4,
+    "tokens_sent_after": 32768,
+    "cached_first": 0,
+    "cached_again": 7232,
+    "ttft_again_s": 2.5156276549998893
+  },
+  {
+    "others": 5,
+    "tokens_sent_after": 40960,
+    "cached_first": 0,
+    "cached_again": 0,
+    "ttft_again_s": 11.798912942000015
+  },
+  {
+    "others": 6,
+    "tokens_sent_after": 49152,
+    "cached_first": 0,
+    "cached_again": 0,
+    "ttft_again_s": 11.79514663000009
+  }
+]

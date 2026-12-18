@@ -1,0 +1,22 @@
+gateway:
+  policy: least_loaded
+  port: 9400
+  settings: {}
+model: Qwen/Qwen2.5-1.5B-Instruct
+n_gpus: 2
+name: p7_least_loaded
+rate: 0.05
+repeats: 1
+replicas:
+  urls:
+  - http://localhost:8000
+  - http://localhost:8001
+seed: 1
+target: gateway
+time_scale: 1.0
+trace:
+  gap_cap_s: 30
+  max_model_len: 16384
+  n_sessions: 40
+  sample_seed: 0
+  scale: 0.25

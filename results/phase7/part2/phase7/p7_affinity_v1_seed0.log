@@ -1,0 +1,10 @@
+p7_affinity_v1: 40 sessions, 1386 turns, rate 0.05/s, 1 repeats -> results/p7_affinity_v1/20261213T115113Z
+  rep0 seed=0: JCT p50 212.4s p95 1617.0s  TTFT later p50 0.74s  hit 81.2%  moves 0.9%  errors 0  (2481s real)
+  jct_s.p50                    mean   212.410   spread   0.0%
+  jct_s.p95                    mean  1616.960   spread   0.0%
+  jct_s.mean                   mean   615.541   spread   0.0%
+  ttft_later_s.p50             mean     0.738   spread   0.0%
+  ttft_later_s.p95             mean    44.215   spread   0.0%
+  vllm_hit_rate                mean     0.812   spread   0.0%
+  turn_move_rate               mean     0.009   spread   0.0%
+  jobs_per_hour_per_gpu        mean    29.027   spread   0.0%

@@ -1,0 +1,10 @@
+p7_least_loaded: 40 sessions, 1386 turns, rate 0.05/s, 1 repeats -> results/p7_least_loaded/20261213T163807Z
+  rep0 seed=1: JCT p50 2443.7s p95 4116.5s  TTFT later p50 47.29s  hit 46.5%  moves 19.3%  errors 0  (4734s real)
+  jct_s.p50                    mean  2443.668   spread   0.0%
+  jct_s.p95                    mean  4116.522   spread   0.0%
+  jct_s.mean                   mean  2209.433   spread   0.0%
+  ttft_later_s.p50             mean    47.285   spread   0.0%
+  ttft_later_s.p95             mean    92.326   spread   0.0%
+  vllm_hit_rate                mean     0.465   spread   0.0%
+  turn_move_rate               mean     0.193   spread   0.0%
+  jobs_per_hour_per_gpu        mean    15.211   spread   0.0%

@@ -1,0 +1,29 @@
+client_policy: round_robin
+gateway:
+  policy: session_hash
+  port: 9400
+  settings: {}
+jct_target_s: null
+model: Qwen/Qwen2.5-1.5B-Instruct
+n_gpus: 2
+name: p7_session_hash
+rate: 0.05
+repeats: 1
+replicas:
+  fake: null
+  urls:
+  - http://localhost:8000
+  - http://localhost:8001
+seed: 1
+target: gateway
+time_scale: 1.0
+timestamp_frac: 0.0
+trace:
+  gap_cap_s: 30.0
+  max_model_len: 16384
+  n_sessions: 40
+  path: traces/lmcache_sessions.jsonl
+  sample_seed: 0
+  scale: 0.25
+  sources: null
+vary_seed_per_repeat: true

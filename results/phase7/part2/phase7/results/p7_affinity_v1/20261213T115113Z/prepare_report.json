@@ -1,0 +1,24 @@
+{
+  "scale": 0.25,
+  "max_model_len": 16384,
+  "gap_cap_s": 30.0,
+  "sessions_in": 766,
+  "sessions_out": 765,
+  "sessions_empty": 1,
+  "sessions_truncated": 16,
+  "turns_in": 24684,
+  "turns_out": 24667,
+  "gaps_capped": 153,
+  "by_source": {
+    "gaia": 94,
+    "swebench": 664,
+    "wildclaw": 7
+  },
+  "sampled_sessions": 40,
+  "sampled_turns": 1386,
+  "sampled_by_source": {
+    "swebench": 38,
+    "gaia": 2
+  },
+  "fake_replicas": false
+}

@@ -1,0 +1,24 @@
+gateway:
+  policy: affinity_cost
+  port: 9400
+  settings:
+    affinity_eviction_aware: false
+    affinity_interference_weight: 0
+model: Qwen/Qwen2.5-1.5B-Instruct
+n_gpus: 2
+name: p7_affinity_v1
+rate: 0.05
+repeats: 1
+replicas:
+  urls:
+  - http://localhost:8000
+  - http://localhost:8001
+seed: 0
+target: gateway
+time_scale: 1.0
+trace:
+  gap_cap_s: 30
+  max_model_len: 16384
+  n_sessions: 40
+  sample_seed: 0
+  scale: 0.25

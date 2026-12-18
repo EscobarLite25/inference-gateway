@@ -1,0 +1,52 @@
+{
+  "sessions": 40,
+  "sessions_ok": 40,
+  "turns": 1386,
+  "turn_errors": 0,
+  "jct_s": {
+    "p50": 338.6930475325007,
+    "p95": 2923.2840731626993,
+    "p99": 3011.6248003283395,
+    "mean": 1108.03300378075
+  },
+  "ttft_first_s": {
+    "p50": 1.1160003254990443,
+    "p95": 19.433500426601487
+  },
+  "ttft_later_s": {
+    "p50": 1.0680696809995425,
+    "p95": 72.56825227450099
+  },
+  "wall_s": 3464.955363429999,
+  "jobs_per_hour_per_gpu": 20.779488463229832,
+  "turn_move_rate": 0.0,
+  "replica_share": {
+    "r1": 0.5332,
+    "r0": 0.4668
+  },
+  "client_hit_rate": 0.6967015443473542,
+  "vllm_hit_rate": 0.6967015443473542,
+  "vllm_counters": {
+    "queries": 9376388.0,
+    "hits": 6532544.0,
+    "preemptions": 3.0,
+    "prompt_tokens": 9376388.0,
+    "generation_tokens": 80901.0
+  },
+  "seed": 1,
+  "fake_replicas": false,
+  "wall_clock_s_real": 3465.4420354366302,
+  "cache_breaks": {
+    "breaks": 0,
+    "by_cause": {},
+    "wasted_tokens_by_cause": {},
+    "top_locations": [],
+    "sessions_with_breaks": 0,
+    "evictions": 443,
+    "eviction_missed_tokens": 2469504,
+    "injected_turns": 0,
+    "injected_found": 0,
+    "found_not_injected": 0,
+    "inline_headers": 0
+  }
+}

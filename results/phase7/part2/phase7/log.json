@@ -1,0 +1,280 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "vllm": "0.35.0",
+  "events": [
+    {
+      "t": 4,
+      "msg": "code",
+      "commit": "69b1383"
+    },
+    {
+      "t": 305,
+      "msg": "install vllm",
+      "ok": true,
+      "seconds": 301
+    },
+    {
+      "t": 307,
+      "msg": "install gateway extras",
+      "ok": true
+    },
+    {
+      "t": 485,
+      "msg": "server ready",
+      "gpu": 0,
+      "seconds": 177,
+      "cache": "vllm:cache_config_info{_block_size_resolved=\"True\",_extensible_kv_cache_resolved=\"True\",block_size=\"64\",cache_dtype=\"auto\",cache_hit_alignment_tokens=\"None\",effective_attention_block_size=\"64\",enable_extensible_kv_cache=\"True\",enable_mamba_shared_prefix_checkpoint=\"False\",enable_prefix_caching=\"True\",engine=\"0\",gpu_memory_utilization=\"0.85\",hash_block_size=\"None\",is_attention_free=\"False\",kv_cache_dtype_skip_layers=\"[]\",kv_cache_layout=\"None\",kv_cache_max_concurrency=\"19.125\",kv_cache_memory_bytes=\"None\",kv_cache_size_tokens=\"313344\",kv_offloading_backend=\"native\",kv_offloading_size=\"None\",kv_sharing_fast_prefill=\"False\",mamba_block_size=\"None\",mamba_cache_dtype=\"auto\",mamba_page_size_padded=\"None\",mamba_ssm_cache_dtype=\"auto\",num_cpu_blocks=\"None\",num_gpu_blocks=\"4896\",num_gpu_blocks_override=\"None\",prefix_cache_retention_interval=\"0\",prefix_caching_hash_algo=\"sha256\",prefix_match_unit=\"None\",replayssm_buffer_len=\"16\",skip_page_size_padded=\"None\",sliding_window=\"None\",swa_bounded_replay=\"True\",use_kda_recoverssm=\"False\",use_replayssm=\"False\",user_specified_block_size=\"False\"} 1.0"
+    },
+    {
+      "t": 485,
+      "msg": "server ready",
+      "gpu": 1,
+      "seconds": 0,
+      "cache": "vllm:cache_config_info{_block_size_resolved=\"True\",_extensible_kv_cache_resolved=\"True\",block_size=\"64\",cache_dtype=\"auto\",cache_hit_alignment_tokens=\"None\",effective_attention_block_size=\"64\",enable_extensible_kv_cache=\"False\",enable_mamba_shared_prefix_checkpoint=\"False\",enable_prefix_caching=\"True\",engine=\"0\",gpu_memory_utilization=\"None\",hash_block_size=\"None\",is_attention_free=\"False\",kv_cache_dtype_skip_layers=\"[]\",kv_cache_layout=\"None\",kv_cache_max_concurrency=\"2.4453125\",kv_cache_memory_bytes=\"1150000000\",kv_cache_size_tokens=\"40064\",kv_offloading_backend=\"native\",kv_offloading_size=\"None\",kv_sharing_fast_prefill=\"False\",mamba_block_size=\"None\",mamba_cache_dtype=\"auto\",mamba_page_size_padded=\"None\",mamba_ssm_cache_dtype=\"auto\",num_cpu_blocks=\"None\",num_gpu_blocks=\"626\",num_gpu_blocks_override=\"None\",prefix_cache_retention_interval=\"0\",prefix_caching_hash_algo=\"sha256\",prefix_match_unit=\"None\",replayssm_buffer_len=\"16\",skip_page_size_padded=\"None\",sliding_window=\"None\",swa_bounded_replay=\"True\",use_kda_recoverssm=\"False\",use_replayssm=\"False\",user_specified_block_size=\"False\"} 1.0"
+    },
+    {
+      "t": 537,
+      "msg": "M1 ttft",
+      "client_median": 26.58,
+      "vllm_median": 3.97,
+      "queue_median": 22.57,
+      "verdict": "excludes queueing"
+    },
+    {
+      "t": 596,
+      "msg": "M2 trial",
+      "answering": 4,
+      "long_prompt_tokens": 4096,
+      "reading_s": 3.337,
+      "vllm_ttft_s": 3.325,
+      "extra_per_answer_s": 3.143,
+      "ratio": 0.942,
+      "worst_gap_s": 0.692,
+      "normal_gap_s": 0.018,
+      "measured_answers": 4
+    },
+    {
+      "t": 662,
+      "msg": "M2 trial",
+      "answering": 4,
+      "long_prompt_tokens": 8192,
+      "reading_s": 11.898,
+      "vllm_ttft_s": 11.873,
+      "extra_per_answer_s": 11.556,
+      "ratio": 0.971,
+      "worst_gap_s": 1.585,
+      "normal_gap_s": 0.018,
+      "measured_answers": 4
+    },
+    {
+      "t": 743,
+      "msg": "M2 trial",
+      "answering": 4,
+      "long_prompt_tokens": 12288,
+      "reading_s": 25.922,
+      "vllm_ttft_s": 25.906,
+      "extra_per_answer_s": 25.432,
+      "ratio": 0.981,
+      "worst_gap_s": 1.998,
+      "normal_gap_s": 0.018,
+      "measured_answers": 4
+    },
+    {
+      "t": 814,
+      "msg": "M2 trial",
+      "answering": 8,
+      "long_prompt_tokens": 4096,
+      "reading_s": 3.369,
+      "vllm_ttft_s": 3.345,
+      "extra_per_answer_s": 3.14,
+      "ratio": 0.932,
+      "worst_gap_s": 0.683,
+      "normal_gap_s": 0.02,
+      "measured_answers": 8
+    },
+    {
+      "t": 893,
+      "msg": "M2 trial",
+      "answering": 8,
+      "long_prompt_tokens": 8192,
+      "reading_s": 12.032,
+      "vllm_ttft_s": 12.015,
+      "extra_per_answer_s": 11.646,
+      "ratio": 0.968,
+      "worst_gap_s": 1.337,
+      "normal_gap_s": 0.02,
+      "measured_answers": 8
+    },
+    {
+      "t": 987,
+      "msg": "M2 trial",
+      "answering": 8,
+      "long_prompt_tokens": 12288,
+      "reading_s": 26.011,
+      "vllm_ttft_s": 25.985,
+      "extra_per_answer_s": 25.457,
+      "ratio": 0.979,
+      "worst_gap_s": 1.981,
+      "normal_gap_s": 0.02,
+      "measured_answers": 8
+    },
+    {
+      "t": 1086,
+      "msg": "M2 trial",
+      "answering": 16,
+      "long_prompt_tokens": 4096,
+      "reading_s": 3.442,
+      "vllm_ttft_s": 3.41,
+      "extra_per_answer_s": 3.162,
+      "ratio": 0.919,
+      "worst_gap_s": 0.67,
+      "normal_gap_s": 0.025,
+      "measured_answers": 16
+    },
+    {
+      "t": 1193,
+      "msg": "M2 trial",
+      "answering": 16,
+      "long_prompt_tokens": 8192,
+      "reading_s": 12.178,
+      "vllm_ttft_s": 12.157,
+      "extra_per_answer_s": 11.713,
+      "ratio": 0.962,
+      "worst_gap_s": 1.314,
+      "normal_gap_s": 0.025,
+      "measured_answers": 16
+    },
+    {
+      "t": 1314,
+      "msg": "M2 trial",
+      "answering": 16,
+      "long_prompt_tokens": 12288,
+      "reading_s": 26.374,
+      "vllm_ttft_s": 26.356,
+      "extra_per_answer_s": 25.699,
+      "ratio": 0.974,
+      "worst_gap_s": 1.954,
+      "normal_gap_s": 0.025,
+      "measured_answers": 16
+    },
+    {
+      "t": 1360,
+      "msg": "M3",
+      "others": 3,
+      "tokens_sent_after": 24576,
+      "cached_first": 0,
+      "cached_again": 8128,
+      "ttft_again_s": 0.23470786400002908
+    },
+    {
+      "t": 1421,
+      "msg": "M3",
+      "others": 4,
+      "tokens_sent_after": 32768,
+      "cached_first": 0,
+      "cached_again": 7232,
+      "ttft_again_s": 2.5156276549998893
+    },
+    {
+      "t": 1503,
+      "msg": "M3",
+      "others": 5,
+      "tokens_sent_after": 40960,
+      "cached_first": 0,
+      "cached_again": 0,
+      "ttft_again_s": 11.798912942000015
+    },
+    {
+      "t": 1597,
+      "msg": "M3",
+      "others": 6,
+      "tokens_sent_after": 49152,
+      "cached_first": 0,
+      "cached_again": 0,
+      "ttft_again_s": 11.79514663000009
+    },
+    {
+      "t": 1670,
+      "msg": "GPU 0 restarted with the tight cache",
+      "seconds": 72,
+      "cache": "vllm:cache_config_info{_block_size_resolved=\"True\",_extensible_kv_cache_resolved=\"True\",block_size=\"64\",cache_dtype=\"auto\",cache_hit_alignment_tokens=\"None\",effective_attention_block_size=\"64\",enable_extensible_kv_cache=\"False\",enable_mamba_shared_prefix_checkpoint=\"False\",enable_prefix_caching=\"True\",engine=\"0\",gpu_memory_utilization=\"None\",hash_block_size=\"None\",is_attention_free=\"False\",kv_cache_dtype_skip_layers=\"[]\",kv_cache_layout=\"None\",kv_cache_max_concurrency=\"2.4453125\",kv_cache_memory_bytes=\"1150000000\",kv_cache_size_tokens=\"40064\",kv_offloading_backend=\"native\",kv_offloading_size=\"None\",kv_sharing_fast_prefill=\"False\",mamba_block_size=\"None\",mamba_cache_dtype=\"auto\",mamba_page_size_padded=\"None\",mamba_ssm_cache_dtype=\"auto\",num_cpu_blocks=\"None\",num_gpu_blocks=\"626\",num_gpu_blocks_override=\"None\",prefix_cache_retention_interval=\"0\",prefix_caching_hash_algo=\"sha256\",prefix_match_unit=\"None\",replayssm_buffer_len=\"16\",skip_page_size_padded=\"None\",sliding_window=\"None\",swa_bounded_replay=\"True\",use_kda_recoverssm=\"False\",use_replayssm=\"False\",user_specified_block_size=\"False\"} 1.0"
+    },
+    {
+      "t": 3192,
+      "msg": "run done",
+      "run": "p7_affinity_v2",
+      "seed": 0,
+      "ok": true,
+      "minutes": 25.4,
+      "tail": " seed=0: JCT p50 172.7s p95 670.7s  TTFT later p50 0.59s  hit 93.5%  moves 0.6%  errors 0  (1517s real)\n  jct_s.p50                    mean   172.655   spread   0.0%\n  jct_s.p95                    mean   670.671   spread   0.0%\n  jct_s.mean                   mean   239.716   spread   0.0%\n  ttft_later_s.p50             mean     0.593   spread   0.0%\n  ttft_later_s.p95             mean     4.263   spread   0.0%\n  vllm_hit_rate                mean     0.935   spread   0.0%\n  turn_move_rate               mean     0.006   spread   0.0%\n  jobs_per_hour_per_gpu        mean    47.479   spread   0.0%\n"
+    },
+    {
+      "t": 5678,
+      "msg": "run done",
+      "run": "p7_affinity_v1",
+      "seed": 0,
+      "ok": true,
+      "minutes": 41.4,
+      "tail": "seed=0: JCT p50 212.4s p95 1617.0s  TTFT later p50 0.74s  hit 81.2%  moves 0.9%  errors 0  (2481s real)\n  jct_s.p50                    mean   212.410   spread   0.0%\n  jct_s.p95                    mean  1616.960   spread   0.0%\n  jct_s.mean                   mean   615.541   spread   0.0%\n  ttft_later_s.p50             mean     0.738   spread   0.0%\n  ttft_later_s.p95             mean    44.215   spread   0.0%\n  vllm_hit_rate                mean     0.812   spread   0.0%\n  turn_move_rate               mean     0.009   spread   0.0%\n  jobs_per_hour_per_gpu        mean    29.027   spread   0.0%\n"
+    },
+    {
+      "t": 7067,
+      "msg": "run done",
+      "run": "p7_session_hash",
+      "seed": 0,
+      "ok": true,
+      "minutes": 23.1,
+      "tail": " seed=0: JCT p50 163.6s p95 534.7s  TTFT later p50 0.58s  hit 94.5%  moves 0.0%  errors 0  (1384s real)\n  jct_s.p50                    mean   163.554   spread   0.0%\n  jct_s.p95                    mean   534.728   spread   0.0%\n  jct_s.mean                   mean   213.701   spread   0.0%\n  ttft_later_s.p50             mean     0.581   spread   0.0%\n  ttft_later_s.p95             mean     2.943   spread   0.0%\n  vllm_hit_rate                mean     0.945   spread   0.0%\n  turn_move_rate               mean     0.000   spread   0.0%\n  jobs_per_hour_per_gpu        mean    52.058   spread   0.0%\n"
+    },
+    {
+      "t": 9650,
+      "msg": "run done",
+      "run": "p7_least_loaded",
+      "seed": 0,
+      "ok": true,
+      "minutes": 43.0,
+      "tail": "eed=0: JCT p50 346.0s p95 1694.2s  TTFT later p50 1.21s  hit 76.7%  moves 21.9%  errors 0  (2578s real)\n  jct_s.p50                    mean   346.044   spread   0.0%\n  jct_s.p95                    mean  1694.164   spread   0.0%\n  jct_s.mean                   mean   703.525   spread   0.0%\n  ttft_later_s.p50             mean     1.207   spread   0.0%\n  ttft_later_s.p95             mean    43.166   spread   0.0%\n  vllm_hit_rate                mean     0.767   spread   0.0%\n  turn_move_rate               mean     0.219   spread   0.0%\n  jobs_per_hour_per_gpu        mean    27.934   spread   0.0%\n"
+    },
+    {
+      "t": 12835,
+      "msg": "run done",
+      "run": "p7_affinity_v2",
+      "seed": 1,
+      "ok": true,
+      "minutes": 53.1,
+      "tail": "seed=1: JCT p50 219.5s p95 2637.9s  TTFT later p50 1.06s  hit 70.9%  moves 0.6%  errors 0  (3181s real)\n  jct_s.p50                    mean   219.533   spread   0.0%\n  jct_s.p95                    mean  2637.900   spread   0.0%\n  jct_s.mean                   mean  1042.805   spread   0.0%\n  ttft_later_s.p50             mean     1.056   spread   0.0%\n  ttft_later_s.p95             mean    65.203   spread   0.0%\n  vllm_hit_rate                mean     0.709   spread   0.0%\n  turn_move_rate               mean     0.006   spread   0.0%\n  jobs_per_hour_per_gpu        mean    22.640   spread   0.0%\n"
+    },
+    {
+      "t": 16935,
+      "msg": "run done",
+      "run": "p7_affinity_v1",
+      "seed": 1,
+      "ok": true,
+      "minutes": 68.3,
+      "tail": "ed=1: JCT p50 1764.1s p95 3577.4s  TTFT later p50 17.83s  hit 55.5%  moves 1.7%  errors 0  (4095s real)\n  jct_s.p50                    mean  1764.064   spread   0.0%\n  jct_s.p95                    mean  3577.362   spread   0.0%\n  jct_s.mean                   mean  1682.137   spread   0.0%\n  ttft_later_s.p50             mean    17.829   spread   0.0%\n  ttft_later_s.p95             mean    74.147   spread   0.0%\n  vllm_hit_rate                mean     0.555   spread   0.0%\n  turn_move_rate               mean     0.017   spread   0.0%\n  jobs_per_hour_per_gpu        mean    17.585   spread   0.0%\n"
+    },
+    {
+      "t": 20406,
+      "msg": "run done",
+      "run": "p7_session_hash",
+      "seed": 1,
+      "ok": true,
+      "minutes": 57.8,
+      "tail": "seed=1: JCT p50 338.7s p95 2923.3s  TTFT later p50 1.07s  hit 69.7%  moves 0.0%  errors 0  (3465s real)\n  jct_s.p50                    mean   338.693   spread   0.0%\n  jct_s.p95                    mean  2923.284   spread   0.0%\n  jct_s.mean                   mean  1108.033   spread   0.0%\n  ttft_later_s.p50             mean     1.068   spread   0.0%\n  ttft_later_s.p95             mean    72.568   spread   0.0%\n  vllm_hit_rate                mean     0.697   spread   0.0%\n  turn_move_rate               mean     0.000   spread   0.0%\n  jobs_per_hour_per_gpu        mean    20.779   spread   0.0%\n"
+    },
+    {
+      "t": 25145,
+      "msg": "run done",
+      "run": "p7_least_loaded",
+      "seed": 1,
+      "ok": true,
+      "minutes": 79.0,
+      "tail": "d=1: JCT p50 2443.7s p95 4116.5s  TTFT later p50 47.29s  hit 46.5%  moves 19.3%  errors 0  (4734s real)\n  jct_s.p50                    mean  2443.668   spread   0.0%\n  jct_s.p95                    mean  4116.522   spread   0.0%\n  jct_s.mean                   mean  2209.433   spread   0.0%\n  ttft_later_s.p50             mean    47.285   spread   0.0%\n  ttft_later_s.p95             mean    92.326   spread   0.0%\n  vllm_hit_rate                mean     0.465   spread   0.0%\n  turn_move_rate               mean     0.193   spread   0.0%\n  jobs_per_hour_per_gpu        mean    15.211   spread   0.0%\n"
+    },
+    {
+      "t": 25147,
+      "msg": "finished",
+      "hours": 6.99
+    }
+  ]
+}

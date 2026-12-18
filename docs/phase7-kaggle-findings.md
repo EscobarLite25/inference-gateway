@@ -70,3 +70,55 @@ Nothing in the code. All three assumptions behind `affinity_cost` v2 hold on rea
 3. The eviction model and the fake replica's eviction order match vLLM.
 
 The fake-replica sweep (`experiments/sweeps/affinity_v2_tight.yaml`) is therefore modelling the right effects. Part 2 (real-GPU experiments) can run on the same commit.
+
+# Phase 7, part 2: real-GPU experiments (run 2026-12-13, analysed 2026-12-18)
+
+Same notebook and commit (`69b1383`). Raw results are in `results/phase7/part2/phase7/`.
+
+- **What ran:** 4 routing policies × 2 seeds through the gateway to 2 T4s, both with the tight cache (40,064 tokens).
+- **Load:** 40 sessions at 0.05 sessions/s, replayed in real time.
+- **Duration:** 7.0 h in total, with 0 errors.
+- **Measurements re-run:** part 1 ran again with the same verdicts (M1 queue median 22.6 s vs vLLM TTFT 4.0 s).
+
+The table gives times in seconds. "Later TTFT" is the time to first token of continuing turns.
+
+| Policy | Seed | JCT p50 | JCT p95 | Later TTFT p95 | Hit rate | Turns moved | Evictions seen |
+|---|---|---|---|---|---|---|---|
+| session_hash | 0 | 164 | **535** | 2.9 | 94.5% | 0% | 44 |
+| affinity v1 | 0 | 212 | 1617 | 44.2 | 81.2% | 0.9% | 272 |
+| **affinity v2** | 0 | 173 | 671 | 4.3 | 93.5% | 0.6% | 56 |
+| least_loaded | 0 | 346 | 1694 | 43.2 | 76.7% | 21.9% | 214 |
+| session_hash | 1 | 339 | 2923 | 72.6 | 69.7% | 0% | 443 |
+| affinity v1 | 1 | 1764 | 3577 | 74.1 | 55.5% | 1.7% | 717 |
+| **affinity v2** | 1 | **220** | **2638** | 65.2 | 70.9% | 0.6% | 453 |
+| least_loaded | 1 | 2444 | 4117 | 92.3 | 46.5% | 19.3% | 635 |
+
+"Evictions seen" counts the turns where the cache-break detector found that home had dropped part of the session.
+
+## What it says
+
+1. **v2 fixes v1 on real GPUs.**
+   - JCT p95 falls by 59% on seed 0 and 26% on seed 1.
+   - p50 on seed 1 falls from 1,764 s to 220 s.
+   - Evictions fall by a factor of 5 on seed 0.
+   - v1 is much worse here than on the fake replicas.
+2. **v2 is about level with session_hash, not ahead of it.**
+   - session_hash is better on seed 0 (535 vs 671).
+   - v2 is better on seed 1 (p50 220 vs 339, p95 2,638 vs 2,923).
+   - With 2 seeds this is a tie. The fake sweep had v2 clearly ahead, so the fake overstates v2's lead over session_hash.
+3. **least_loaded is worst, as expected.** It moves about 20% of turns and has the lowest hit rate.
+4. **The real cluster is under much more pressure than the fake one at "the same" load.**
+   - Seed 1 overloads every policy: hit rates are 47–71% and p95 is 44–69 min.
+   - On the fakes (4 replicas at 0.1/s), p95 at this per-GPU load was about 250 s.
+   - Suspected causes, not yet checked:
+     - 2 replicas leave less room to balance than 4.
+     - Real prompt sizes from the Qwen tokenizer may differ from the fake's.
+   - Until this is explained, the fake numbers should not be read as predictions of real ones.
+
+## Open questions
+
+- **Why does v1 cause 5–6 times more evictions than session_hash while moving only ~1% of turns?** The hypothesis is that first turns are placed by predicted wait alone, piling long sessions onto one replica's memory. v2's interference term would counter that.
+  - Check: per-replica tokens held over time in the v1 runs (`turns.csv`).
+- **Why is the real cluster so much more loaded than the fake?**
+  - Check: prompt tokens per turn, real vs fake.
+- **More seeds** (at least 3) before any claim about v2 vs session_hash.
