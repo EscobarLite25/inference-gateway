@@ -103,7 +103,7 @@ The two repeats inject into different sessions (8 vs 3), which is why their tota
   arrival pattern. The design doc asks for 3 repeats near the knee; the rate (0.1/s) was not
   swept.
 
-## affinity_cost v2: load sweep, tight cache (commit 30b2053)
+## affinity_cost v2: load sweep, tight cache (commit abd9305)
 
 This sweep tests the two fixes suggested above:
 

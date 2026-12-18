@@ -1,6 +1,6 @@
 # Phase 7, part 1: measurements on Kaggle T4s (2026-12-13)
 
-Notebook: `notebooks/kaggle_phase7.ipynb`, run on code commit `69b1383`, with `RUN_EXPERIMENTS = False`.
+Notebook: `notebooks/kaggle_phase7.ipynb`, run on code commit `cb9df55` (recorded in the results as `69b1383`, its ID before the history was rewritten to change the author email), with `RUN_EXPERIMENTS = False`.
 
 - **Software:** vLLM 0.35.0, torch 2.14.0, transformers 5.20.2.
 - **Hardware:** 2 × Tesla T4.
@@ -73,7 +73,7 @@ The fake-replica sweep (`experiments/sweeps/affinity_v2_tight.yaml`) is therefor
 
 # Phase 7, part 2: real-GPU experiments (run 2026-12-13, analysed 2026-12-18)
 
-Same notebook and commit (`69b1383`). Raw results are in `results/phase7/part2/phase7/`.
+Same notebook and commit (`cb9df55`). Raw results are in `results/phase7/part2/phase7/`.
 
 - **What ran:** 4 routing policies × 2 seeds through the gateway to 2 T4s, both with the tight cache (40,064 tokens).
 - **Load:** 40 sessions at 0.05 sessions/s, replayed in real time.
