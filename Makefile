@@ -1,5 +1,5 @@
 .PHONY: install lint fmt typecheck test check fetch-traces inspect-traces fake-replicas build-traces \
-        gateway experiment e0 requirements kaggle-bundle notebooks dashboard
+        gateway experiment e0 requirements kaggle-bundle notebooks dashboard monitor monitor-down
 
 install:
 	uv sync
@@ -67,3 +67,11 @@ notebooks:
 # one page with every result: results/dashboard.html
 dashboard:
 	uv run python -m experiments.dashboard
+
+# live monitoring (Docker): Grafana http://localhost:3300, Prometheus http://localhost:9490
+monitor:
+	docker compose -f deploy/monitoring/docker-compose.yml up -d
+	@echo "Grafana: http://localhost:3300   Prometheus: http://localhost:9490"
+
+monitor-down:
+	docker compose -f deploy/monitoring/docker-compose.yml down

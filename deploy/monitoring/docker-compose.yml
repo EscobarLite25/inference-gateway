@@ -1,0 +1,35 @@
+# Live monitoring for the gateway and its replicas: `make monitor`, then open
+#   Grafana     http://localhost:3300   (dashboard "Agent gateway", no login)
+#   Prometheus  http://localhost:9490
+# Both scrape services running on this machine through host.docker.internal; the targets
+# are in prometheus.yml (gateway) and targets/replicas.json (vLLM or fake replicas).
+name: agent-gateway-monitoring
+services:
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    ports: ["9490:9090"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./targets:/etc/prometheus/targets:ro
+      - prometheus-data:/prometheus
+    extra_hosts: ["host.docker.internal:host-gateway"]  # Linux; built in on Mac
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:11.4.0
+    ports: ["3300:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"     # local use only: no login
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/agent-gateway.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+    restart: unless-stopped
+volumes:
+  prometheus-data:

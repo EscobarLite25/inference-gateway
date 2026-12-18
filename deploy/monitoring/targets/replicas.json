@@ -1,0 +1,7 @@
+[
+  {"labels": {"kind": "fake"},
+   "targets": ["host.docker.internal:8100", "host.docker.internal:8101",
+               "host.docker.internal:8102", "host.docker.internal:8103"]},
+  {"labels": {"kind": "vllm"},
+   "targets": ["host.docker.internal:8000", "host.docker.internal:8001"]}
+]

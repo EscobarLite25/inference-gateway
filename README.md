@@ -72,6 +72,9 @@ docs/               design notes, per-phase findings, how-tos
 | Read | For |
 |---|---|
 | [docs/results.md](docs/results.md) | Every experiment so far (fake replicas) and what it suggests |
+| [docs/phase7-kaggle-findings.md](docs/phase7-kaggle-findings.md) | Real-GPU measurements and experiments (2 × T4) |
+| `make dashboard` → `results/dashboard.html` | One page with every result on disk, real and fake |
+| [docs/monitoring.md](docs/monitoring.md) | Live Prometheus + Grafana view of a running gateway (`make monitor`) |
 | [docs/architecture.md](docs/architecture.md) | How a request flows through the gateway, component by component |
 | [docs/gateway-design-notes.md](docs/gateway-design-notes.md) | Where the implementation differs from the design doc, and why |
 | [docs/dev-workflow.md](docs/dev-workflow.md) | Day-to-day: running experiments, adding a policy, pitfalls |
