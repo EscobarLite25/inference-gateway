@@ -31,25 +31,82 @@ Request-level load balancing hurts agents in three ways:
 | **Replayer** (`replay/`) | Replays 766 real agent sessions (LMCache agentic traces) with their tool gaps, and computes job completion time, turn TTFT, cache hit rate and jobs/hour/GPU |
 | **Experiments** (`experiments/`) | One YAML file per experiment (E0–E6); a runner that starts replicas and the gateway, replays, and saves raw CSVs and summaries |
 
-## Quick start (laptop, no GPU)
+## Results so far
+
+On 2 × T4 GPUs (Kaggle), with each GPU's cache capped at 40K tokens so that it fills up,
+40 recorded agent sessions were replayed through the gateway, once per routing policy and seed.
+Job completion time (JCT) is how long a whole agent job takes, first turn to last:
+
+| Policy | What it does | JCT p95, seed 0 | JCT p95, seed 1 |
+|---|---|---|---|
+| `least_loaded` | each turn to the least busy GPU | 1,694 s | 4,117 s |
+| `affinity_cost` v1 | stay where the cache is, move if predicted faster | 1,617 s | 3,577 s |
+| `session_hash` | always the same GPU per session | **535 s** | 2,923 s |
+| `affinity_cost` v2 | v1, plus guessing evictions and the slowdown it causes others | 671 s | **2,638 s** |
+
+- Keeping a session where its cache is matters most: the slowest jobs finish 1.4–3× sooner
+  than with plain load balancing.
+- v2 fixes v1's problems, but with 2 seeds it is level with simple `session_hash`, not ahead.
+- These are small runs (2 seeds, 2 GPUs). They are findings to check, not claims.
+  Details: [docs/phase7-kaggle-findings.md](docs/phase7-kaggle-findings.md).
+
+## Getting started
+
+You need Python 3.12 and [uv](https://docs.astral.sh/uv/) (`pip install uv`), or plain pip.
+The gateway itself runs anywhere. vLLM needs an NVIDIA GPU on Linux.
 
 ```bash
+git clone <this repository's URL> agent-gateway && cd agent-gateway
 make install        # Python 3.12 via uv; or: pip install -r requirements-dev.txt
-make check          # lint, type check, tests (~20 s)
+make check          # lint, type check, tests (~20 s, no GPU)
+```
 
-# try the gateway by hand
+Then pick one of three ways to run it.
+
+### A. On a laptop, no GPU
+
+Fake vLLM servers stand in for GPUs. Good for trying the gateway and developing policies;
+their numbers are not results.
+
+```bash
 make fake-replicas                      # terminal 1: 4 fake vLLM servers on 8100-8103
 make gateway POLICY=affinity_cost       # terminal 2: the gateway on 9400
 curl -s localhost:9400/v1/chat/completions -H 'X-Session-ID: demo' \
   -d '{"model":"Qwen/Qwen2.5-1.5B-Instruct","messages":[{"role":"user","content":"hi"}],"max_tokens":8}'
 curl -s localhost:9400/gateway/state    # replicas and sessions as the gateway sees them
 
-# run an experiment (starts its own replicas and gateway; results in results/dev/)
+# a whole experiment (starts its own replicas and gateway; results in results/dev/)
 make experiment CFG=experiments/configs/e4_affinity_cost_fake.yaml
 ```
 
 The first run downloads the Qwen2.5 tokenizer from Hugging Face (a few MB; no model
 weights, no torch).
+
+### B. On your own GPUs
+
+One vLLM 0.35.0 server per GPU, the gateway in front. Full guide:
+[docs/running-on-your-gpus.md](docs/running-on-your-gpus.md).
+
+```bash
+pip install vllm==0.35.0                # in its own environment, on the GPU machine
+make vllm-up                            # one server per GPU on 8000, 8001, ...
+make measure URL=http://localhost:8000  # checks the server is set up as the gateway needs
+
+cp experiments/configs/real_template.yaml experiments/configs/my_run.yaml
+# edit the lines marked EDIT (server URLs, number of GPUs, load), then:
+make experiment CFG=experiments/configs/my_run.yaml
+```
+
+### C. On Kaggle's free T4s
+
+The notebook that produced the results above:
+[docs/phase7-kaggle.md](docs/phase7-kaggle.md).
+
+### Looking at results
+
+- `make dashboard` writes `results/dashboard.html`: every run on disk, real and fake, in one page.
+- `make monitor` starts Prometheus and Grafana for a live view while a run is going
+  ([docs/monitoring.md](docs/monitoring.md); needs Docker).
 
 ## Repository map
 
@@ -58,10 +115,14 @@ gateway/            the gateway (start with app.py; docs/architecture.md walks t
   policies/         round_robin, least_loaded, session_hash, affinity_cost
 fakevllm/           the GPU-free vLLM stand-in
 replay/             trace format and builder, replayer, job-level metrics
-experiments/        runner, E0 overhead benchmark, configs/ (one YAML per experiment)
+experiments/        runner, sweeps, hardware check (measure.py), results dashboard
+  configs/          one YAML per experiment; real_template.yaml for your own GPUs
+  sweeps/           several policies and loads in one go
 traces/             766 prepared agent sessions (committed, CC-BY-4.0)
-notebooks/          Kaggle notebook that checked vLLM 0.35.0 on T4s (phase 1.5)
-results/phase1.5/   raw output of that notebook
+scripts/            vLLM server start/stop, trace download, Kaggle bundle
+deploy/monitoring/  Prometheus + Grafana (docker compose)
+notebooks/          Kaggle notebooks (phase 1.5 sanity check, phase 7 real-GPU runs)
+results/phase*/     raw output of the real-GPU runs
 results/dev/        fake-replica runs (git-ignored: development numbers only)
 tests/              pytest, no GPU needed
 docs/               design notes, per-phase findings, how-tos
@@ -74,6 +135,7 @@ docs/               design notes, per-phase findings, how-tos
 | [docs/results.md](docs/results.md) | Every experiment so far (fake replicas) and what it suggests |
 | [docs/phase7-kaggle-findings.md](docs/phase7-kaggle-findings.md) | Real-GPU measurements and experiments (2 × T4) |
 | [docs/running-on-your-gpus.md](docs/running-on-your-gpus.md) | Run everything on vLLM servers you host yourself (`make vllm-up`, `make measure`) |
+| [docs/phase7-kaggle.md](docs/phase7-kaggle.md) | Run the real-GPU notebook on Kaggle |
 | `make dashboard` → `results/dashboard.html` | One page with every result on disk, real and fake |
 | [docs/monitoring.md](docs/monitoring.md) | Live Prometheus + Grafana view of a running gateway (`make monitor`) |
 | [docs/architecture.md](docs/architecture.md) | How a request flows through the gateway, component by component |
@@ -95,11 +157,13 @@ docs/               design notes, per-phase findings, how-tos
 | 4 | Session store and `affinity_cost` (E4) | done, runs on fake replicas |
 | 5 | Continue-first admission (E5) | done, runs on fake replicas |
 | 6 | Cache-break detector (E6) | done, runs on fake replicas |
-| 7 | Real-GPU runs (Kaggle or rented) | next |
-| 8 | Docker, Prometheus/Grafana dashboard, model pools | planned |
+| 7 | Real-GPU runs on Kaggle (2 × T4) | done; more seeds needed |
+| 8 | Prometheus/Grafana dashboard, run on your own GPUs | done |
+| 8b | Docker image for the gateway, model pools | planned |
 | 9 | Comparison with SGLang's router and vLLM Router (E7), write-up | planned |
 
-No result in this repository is a claim yet: everything so far ran on fake replicas.
+Real-GPU results so far come from 2 seeds on 2 T4s: enough to show direction, not to
+rank `affinity_cost` v2 against `session_hash`.
 
 ## Dependencies
 
