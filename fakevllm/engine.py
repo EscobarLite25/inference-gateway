@@ -199,8 +199,14 @@ class Engine:
         self.waiting.appendleft(victim)
         return victim
 
-    def _decode_step_cost(self, n_decodes: int) -> float:
-        return self.cfg.decode_base_s + self.cfg.decode_per_seq_s * n_decodes
+    def _decode_step_cost(self, decodes: list[Request]) -> float:
+        # the base applies to every step, prefill-only ones too (that is how it was fitted)
+        context = sum(r.prompt_len + r.generated for r in decodes)
+        return (
+            self.cfg.decode_base_s
+            + self.cfg.decode_per_seq_s * len(decodes)
+            + self.cfg.decode_per_ktok_s * context / 1000
+        )
 
     def _prefill_cost(self, chunks: list[tuple[Request, int]]) -> float:
         if not chunks:
@@ -249,7 +255,7 @@ class Engine:
                     take = min(budget, req.to_compute - req.computed)
                     chunks.append((req, take))
                     budget -= take
-            await self._sleep(self._decode_step_cost(len(decodes)) + self._prefill_cost(chunks))
+            await self._sleep(self._decode_step_cost(decodes) + self._prefill_cost(chunks))
             now = self.now()
 
             for req in decodes:

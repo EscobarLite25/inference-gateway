@@ -1,0 +1,19 @@
+# Can the fake replica reproduce the real-GPU run (phase 7 part 2)? Same setup on fakes:
+# 2 replicas, tight cache, 40 sessions at 0.05/s, the same 4 policies and seeds 0-1.
+# Run after adding the decode context term (fakevllm/config.py, decode_per_ktok_s).
+name: replicate_phase7
+base: experiments/configs/e4_affinity_cost_fake_tight.yaml
+rates: [0.05]
+repeats: 2
+variants:
+  affinity_v2:
+    replicas: {fake: {n: 2}}
+    gateway: {settings: {affinity_eviction_aware: true, affinity_interference_weight: 1.0}}
+  affinity_v1:
+    replicas: {fake: {n: 2}}
+  session_hash:
+    replicas: {fake: {n: 2}}
+    gateway: {policy: session_hash}
+  least_loaded:
+    replicas: {fake: {n: 2}}
+    gateway: {policy: least_loaded}

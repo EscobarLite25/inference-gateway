@@ -2,6 +2,8 @@
 
 import asyncio
 
+import pytest
+
 from fakevllm.config import FakeReplicaConfig
 from fakevllm.engine import Engine, Request
 
@@ -136,3 +138,13 @@ async def test_decode_slows_down_with_batch_size() -> None:
 
     one, many = await mean_inter_token(1), await mean_inter_token(32)
     assert many > one * 1.3
+
+
+def test_decode_slows_with_the_context_it_reads() -> None:
+    e = Engine(FakeReplicaConfig())  # T4 defaults
+    short = [Request(f"s{i}", ids(1024, i), 128, 0.0) for i in range(16)]
+    long = [Request(f"l{i}", ids(10_000, i), 128, 0.0) for i in range(4)]
+    # phase 1.5 calibration: 16 sequences of ~1K tokens, as before the context term (0.8 ms/seq)
+    assert e._decode_step_cost(short) == pytest.approx(0.0152 + 0.0008 * 16, rel=0.05)
+    # phase 7: 4 agent conversations of 10K tokens decode about twice as slowly as 4 short ones
+    assert e._decode_step_cost(long) > 1.9 * e._decode_step_cost(short[:4])
