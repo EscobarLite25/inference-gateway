@@ -1,5 +1,5 @@
 .PHONY: install lint fmt typecheck test check fetch-traces inspect-traces fake-replicas build-traces \
-        gateway experiment e0 requirements kaggle-bundle notebooks
+        gateway experiment e0 requirements kaggle-bundle notebooks dashboard
 
 install:
 	uv sync
@@ -63,3 +63,7 @@ kaggle-bundle:
 notebooks:
 	python3 scripts/py2ipynb.py notebooks/src/kaggle_sanity.py notebooks/kaggle_sanity.ipynb
 	python3 scripts/py2ipynb.py notebooks/src/kaggle_phase7.py notebooks/kaggle_phase7.ipynb
+
+# one page with every result: results/dashboard.html
+dashboard:
+	uv run python -m experiments.dashboard
